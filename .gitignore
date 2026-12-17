@@ -1,0 +1,51 @@
+
+# ==========================================
+# Operating system
+# ==========================================
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ==========================================
+# Android / Gradle
+# ==========================================
+
+/android/.gradle/
+/android/.kotlin/
+/android/**/build/
+/android/local.properties
+
+# Native build artifacts
+/android/**/.cxx/
+/android/**/.externalNativeBuild/
+
+# Android Studio captures
+/android/captures/
+
+# Generated application packages
+/android/**/*.apk
+/android/**/*.aab
+/android/**/*.ap_
+
+# ==========================================
+# IDE
+# ==========================================
+
+/.idea/
+/android/.idea/
+/android/**/*.iml
+/android/**/*.ipr
+/android/**/*.iws
+
+# ==========================================
+# Signing and secrets
+# ==========================================
+
+/android/**/*.jks
+/android/**/*.keystore
+/android/**/keystore.properties
+
+.env
+.env.*
+!.env.example
