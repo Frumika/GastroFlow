@@ -1,4 +1,4 @@
-package com.example.gastroflowpos
+package com.example.gastroflow.pos
 
 import org.junit.Test
 

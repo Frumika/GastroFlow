@@ -1,4 +1,4 @@
-package com.example.gastroflowpos.ui.theme
+package com.example.gastroflow.pos.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

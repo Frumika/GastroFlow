@@ -4,13 +4,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.gastroflowpos"
+    namespace = "com.example.gastroflow.pos"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.gastroflowpos"
+        applicationId = "com.example.gastroflow.pos"
         minSdk = 30
         targetSdk = 37
         versionCode = 1
