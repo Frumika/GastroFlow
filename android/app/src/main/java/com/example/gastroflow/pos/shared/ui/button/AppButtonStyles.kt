@@ -5,14 +5,13 @@ import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
+import com.example.gastroflow.pos.shared.theme.darken
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 
 
 internal object AppButtonStyles {
-    private const val PRESSED_OVERLAY_ALPHA = 0.1f
+    private const val PRESSED_OVERLAY_ALPHA = 0.025f
 
     @Composable
     fun size(size: ComponentSize): ButtonSizes {
@@ -55,7 +54,7 @@ internal object AppButtonStyles {
     }
 
     @Composable
-    fun colors(type: ButtonType, isPressed: Boolean): ButtonColors {
+    fun colors(type: ButtonType, pressed: Boolean): ButtonColors {
         val scheme = MaterialTheme.colorScheme
 
         val (containerColor, contentColor) = when (type) {
@@ -63,7 +62,7 @@ internal object AppButtonStyles {
             ButtonType.Secondary -> scheme.secondary to scheme.onSecondary
         }
 
-        val backgroundColor = if (isPressed) {
+        val backgroundColor = if (pressed) {
             containerColor.darken(PRESSED_OVERLAY_ALPHA)
         } else {
             containerColor
@@ -74,10 +73,4 @@ internal object AppButtonStyles {
             contentColor = contentColor,
         )
     }
-}
-
-private fun Color.darken(amount: Float): Color {
-    return Color.Black
-        .copy(alpha = amount)
-        .compositeOver(this)
 }

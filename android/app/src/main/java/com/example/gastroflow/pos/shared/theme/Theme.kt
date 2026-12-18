@@ -23,6 +23,9 @@ private val LightColorScheme = lightColorScheme(
 
     secondary = Blue100,
     onSecondary = Blue400,
+
+    tertiary = Blue950,
+    onTertiary = White100,
 )
 
 private val LightExtendedColorScheme = ExtendedColorScheme(

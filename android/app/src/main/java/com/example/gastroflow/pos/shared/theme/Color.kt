@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 
 val Blue100 = Color(233, 237, 255)
 val Blue400 = Color(48, 75, 214)
+val Blue950 = Color(23, 36, 58)
 
 
 val Green100 = Color(223, 246, 234)

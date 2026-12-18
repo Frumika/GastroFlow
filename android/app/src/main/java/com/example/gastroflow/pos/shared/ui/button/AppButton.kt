@@ -36,10 +36,10 @@ fun AppButton(
         MutableInteractionSource()
     }
 
-    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressed by interactionSource.collectIsPressedAsState()
 
     val sizes = AppButtonStyles.size(size)
-    val colors = AppButtonStyles.colors(type, isPressed)
+    val colors = AppButtonStyles.colors(type, pressed)
 
 
     CompositionLocalProvider(
