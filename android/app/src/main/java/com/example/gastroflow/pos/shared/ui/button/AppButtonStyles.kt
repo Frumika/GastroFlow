@@ -7,29 +7,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.shared.ui.ComponentSize
-
-
-internal data class ButtonProps(
-    val minHeight: Dp,
-    val contentPadding: PaddingValues,
-    val cornerRadius: Dp,
-    val iconSize: Dp,
-    val iconSpacing: Dp,
-    val textStyle: TextStyle,
-)
 
 
 internal object AppButtonStyles {
     private const val PRESSED_OVERLAY_ALPHA = 0.1f
 
     @Composable
-    fun size(size: ComponentSize): ButtonProps {
+    fun size(size: ComponentSize): ButtonSizes {
         return when (size) {
-            ComponentSize.Small -> ButtonProps(
+            ComponentSize.Small -> ButtonSizes(
                 minHeight = 48.dp,
                 contentPadding = PaddingValues(
                     12.dp, 8.dp
@@ -40,7 +28,7 @@ internal object AppButtonStyles {
                 textStyle = MaterialTheme.typography.labelSmall,
             )
 
-            ComponentSize.Medium -> ButtonProps(
+            ComponentSize.Medium -> ButtonSizes(
                 minHeight = 56.dp,
                 contentPadding = PaddingValues(
                     30.dp,
@@ -52,7 +40,7 @@ internal object AppButtonStyles {
                 textStyle = MaterialTheme.typography.labelMedium
             )
 
-            ComponentSize.Large -> ButtonProps(
+            ComponentSize.Large -> ButtonSizes(
                 minHeight = 64.dp,
                 contentPadding = PaddingValues(
                     32.dp,
@@ -73,7 +61,6 @@ internal object AppButtonStyles {
         val (containerColor, contentColor) = when (type) {
             ButtonType.Primary -> scheme.primary to scheme.onPrimary
             ButtonType.Secondary -> scheme.secondary to scheme.onSecondary
-            ButtonType.Tertiary -> scheme.primary to scheme.onPrimary
         }
 
         val backgroundColor = if (isPressed) {

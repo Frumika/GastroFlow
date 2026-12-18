@@ -21,12 +21,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 
 
-enum class ButtonType {
-    Primary,
-    Secondary,
-    Tertiary,
-}
-
 @Composable
 fun AppButton(
     text: String,
