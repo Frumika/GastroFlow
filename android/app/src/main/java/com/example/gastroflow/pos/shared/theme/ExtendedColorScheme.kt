@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.shared.ui.theme
+package com.example.gastroflow.pos.shared.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf

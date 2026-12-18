@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.shared.ui.theme
+package com.example.gastroflow.pos.shared.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -10,19 +10,19 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Green400,
-    onPrimary = Color.White,
+    primary = Blue400,
+    onPrimary = White100,
 
-    secondary = Blue400,
-    onSecondary = Color.White,
+    secondary = Blue100,
+    onSecondary = Blue400,
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Green400,
-    onPrimary = Color.White,
+    primary = Blue400,
+    onPrimary = White100,
 
-    secondary = Blue400,
-    onSecondary = Color.White,
+    secondary = Blue100,
+    onSecondary = Blue400,
 )
 
 private val LightExtendedColorScheme = ExtendedColorScheme(
@@ -38,8 +38,7 @@ private val DarkExtendedColorScheme = ExtendedColorScheme(
 
 @Composable
 fun GastroFlowPOSTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    content: @Composable () -> Unit
+    darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) {
         DarkColorScheme
@@ -66,7 +65,5 @@ fun GastroFlowPOSTheme(
 
 object GastroFlowTheme {
     val scheme: ExtendedColorScheme
-        @Composable
-        @ReadOnlyComposable
-        get() = LocalExtendedScheme.current
+        @Composable @ReadOnlyComposable get() = LocalExtendedScheme.current
 }
