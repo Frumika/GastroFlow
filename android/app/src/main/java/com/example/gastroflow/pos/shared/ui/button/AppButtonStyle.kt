@@ -65,6 +65,11 @@ internal object AppButtonStyle {
                 true -> scheme.graphicSecondaryActive
                 false -> scheme.graphicSecondary
             } to scheme.fontSecondary
+
+            ButtonType.Accent -> when (pressed) {
+                true -> scheme.graphicAccent
+                false -> scheme.graphicAccentActive
+            } to scheme.fontAccent
         }
 
         return ButtonDefaults.buttonColors(

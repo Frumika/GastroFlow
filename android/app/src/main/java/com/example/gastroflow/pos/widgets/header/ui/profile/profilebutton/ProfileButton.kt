@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.widgets.header.ui.profile
+package com.example.gastroflow.pos.widgets.header.ui.profile.profilebutton
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.R
 
 
@@ -64,8 +65,8 @@ internal fun ProfileButton(
             )
             .padding(ProfileButtonStyle.contentPadding),
 
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(ProfileButtonStyle.iconNameSpacing),

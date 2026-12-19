@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.widgets.header.ui.profile
+package com.example.gastroflow.pos.widgets.header.ui.profile.profilebutton
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,7 +10,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.shared.theme.Theme
-import com.example.gastroflow.pos.shared.theme.color.Blue400
 
 
 object ProfileButtonStyle {
