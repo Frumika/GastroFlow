@@ -1,39 +1,34 @@
 package com.example.gastroflow.pos.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.gastroflow.pos.shared.theme.GastroFlowPOSTheme
-import com.example.gastroflow.pos.shared.ui.ComponentSize
-import com.example.gastroflow.pos.shared.ui.button.AppButton
-import com.example.gastroflow.pos.shared.ui.button.ButtonType
+import com.example.gastroflow.pos.shared.theme.AppTheme
+import com.example.gastroflow.pos.shared.theme.color.White100
 import com.example.gastroflow.pos.widgets.header.ui.logo.Logo
+import com.example.gastroflow.pos.widgets.header.ui.profile.ProfileButton
 import com.example.gastroflow.pos.widgets.header.ui.tabgroup.TabGroup
 import com.example.gastroflow.pos.widgets.header.ui.tabitem.TabItem
 
 
 @Composable
 fun GastroFlowApp() {
-    GastroFlowPOSTheme {
+    AppTheme {
         Scaffold(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            containerColor = White100,
         ) { innerPadding ->
             Demo(Modifier.padding(innerPadding))
         }
@@ -44,6 +39,10 @@ fun GastroFlowApp() {
 @Composable
 fun Demo(modifier: Modifier = Modifier) {
     var selectedIndex by remember {
+        mutableIntStateOf(0)
+    }
+
+    var expanded by remember {
         mutableIntStateOf(0)
     }
 
@@ -73,5 +72,11 @@ fun Demo(modifier: Modifier = Modifier) {
                 )
             }
         }
+
+        ProfileButton(
+            employeeName = "Анна Котова",
+            expanded = (expanded == 1),
+            onClick = { expanded = (expanded * -1) + 1 }
+        )
     }
 }

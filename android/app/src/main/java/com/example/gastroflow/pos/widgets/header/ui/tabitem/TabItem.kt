@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import com.example.gastroflow.pos.shared.theme.Theme
 
 
 @Composable
@@ -31,13 +32,13 @@ internal fun TabItem(
 
     val pressed by interactionSource.collectIsPressedAsState()
 
-    val containerColor = TabItemStyles.containerColor(selected, pressed)
-    val contentColor = TabItemStyles.contentColor(selected)
+    val containerColor = TabItemStyle.containerColor(selected, pressed)
+    val contentColor = TabItemStyle.contentColor(selected)
 
     Box(
         modifier = modifier
-            .heightIn(min = TabItemStyles.minHeight)
-            .clip(TabItemStyles.shape)
+            .heightIn(min = TabItemStyle.minHeight)
+            .clip(TabItemStyle.shape)
             .background(containerColor)
             .selectable(
                 selected = selected,
@@ -46,13 +47,13 @@ internal fun TabItem(
                 role = Role.Tab,
                 onClick = onClick,
             )
-            .padding(TabItemStyles.contentPadding),
+            .padding(TabItemStyle.contentPadding),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             color = contentColor,
-            style = MaterialTheme.typography.labelMedium,
+            style = Theme.typography.labelMedium,
         )
     }
 }

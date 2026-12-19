@@ -3,6 +3,7 @@ package com.example.gastroflow.pos.widgets.header.ui.logo
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Text
@@ -25,7 +26,7 @@ internal fun Logo(
     }
 
     val isPressed by interactionSource.collectIsPressedAsState()
-    val colors = LogoStyles.colors(enabled, isPressed)
+    val colors = LogoStyle.colors(enabled, isPressed)
 
 
     CompositionLocalProvider(
@@ -39,10 +40,11 @@ internal fun Logo(
             elevation = null,
             colors = colors,
             contentPadding = PaddingValues(0.dp),
+            shape = RoundedCornerShape(12.dp)
         ) {
             Text(
                 text = "GastroFlow",
-                style = LogoStyles.textStyle,
+                style = LogoStyle.textStyle,
             )
         }
     }

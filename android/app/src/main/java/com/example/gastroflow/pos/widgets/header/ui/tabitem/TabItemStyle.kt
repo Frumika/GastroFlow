@@ -2,16 +2,13 @@ package com.example.gastroflow.pos.widgets.header.ui.tabitem
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.example.gastroflow.pos.shared.theme.darken
+import com.example.gastroflow.pos.shared.theme.Theme
 
 
-object TabItemStyles {
-    private const val PRESSED_OVERLAY_ALPHA = 0.025f
-
+object TabItemStyle {
     val minHeight = 48.dp
     val shape = RoundedCornerShape(12.dp)
     val contentPadding = PaddingValues(
@@ -24,20 +21,16 @@ object TabItemStyles {
         selected: Boolean,
         pressed: Boolean,
     ): Color {
-        val scheme = MaterialTheme.colorScheme
-
-        val color = if (selected) {
-            scheme.secondary
-        } else {
-            Color.Transparent
-        }
+        val scheme = Theme.color
 
         return if (selected && pressed) {
-            color.darken(PRESSED_OVERLAY_ALPHA)
-        } else if (pressed) {
-            scheme.secondary
+            scheme.graphicSecondaryActive
+        } else if (!selected && pressed) {
+            scheme.graphicSecondary
+        } else if (selected && !pressed) {
+            scheme.graphicSecondary
         } else {
-            color
+            scheme.graphicTertiary
         }
     }
 
@@ -45,12 +38,12 @@ object TabItemStyles {
     fun contentColor(
         selected: Boolean
     ): Color {
-        val scheme = MaterialTheme.colorScheme
+        val scheme = Theme.color
 
         return if (selected) {
-            scheme.primary
+            scheme.fontSecondary
         } else {
-            scheme.tertiary
+            scheme.fontTertiary
         }
     }
 }

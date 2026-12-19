@@ -3,73 +3,72 @@ package com.example.gastroflow.pos.shared.ui.button
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
-import com.example.gastroflow.pos.shared.theme.darken
+import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 
 
-internal object AppButtonStyles {
-    private const val PRESSED_OVERLAY_ALPHA = 0.025f
-
+internal object AppButtonStyle {
     @Composable
     fun size(size: ComponentSize): ButtonSizes {
         return when (size) {
             ComponentSize.Small -> ButtonSizes(
                 minHeight = 48.dp,
                 contentPadding = PaddingValues(
-                    12.dp, 8.dp
+                    horizontal = 12.dp,
+                    vertical = 8.dp
                 ),
                 cornerRadius = 12.dp,
                 iconSize = 16.dp,
                 iconSpacing = 4.dp,
-                textStyle = MaterialTheme.typography.labelSmall,
+                textStyle = Theme.typography.labelSmall,
             )
 
             ComponentSize.Medium -> ButtonSizes(
                 minHeight = 56.dp,
                 contentPadding = PaddingValues(
-                    30.dp,
-                    16.dp,
+                    horizontal = 30.dp,
+                    vertical = 16.dp,
                 ),
                 cornerRadius = 12.dp,
                 iconSize = 16.dp,
                 iconSpacing = 4.dp,
-                textStyle = MaterialTheme.typography.labelMedium
+                textStyle = Theme.typography.labelMedium
             )
 
             ComponentSize.Large -> ButtonSizes(
                 minHeight = 64.dp,
                 contentPadding = PaddingValues(
-                    32.dp,
-                    16.dp,
+                    horizontal = 32.dp,
+                    vertical = 16.dp,
                 ),
                 cornerRadius = 12.dp,
                 iconSize = 16.dp,
                 iconSpacing = 4.dp,
-                textStyle = MaterialTheme.typography.labelLarge
+                textStyle = Theme.typography.labelLarge
             )
         }
     }
 
     @Composable
     fun colors(type: ButtonType, pressed: Boolean): ButtonColors {
-        val scheme = MaterialTheme.colorScheme
+        val scheme = Theme.color
 
         val (containerColor, contentColor) = when (type) {
-            ButtonType.Primary -> scheme.primary to scheme.onPrimary
-            ButtonType.Secondary -> scheme.secondary to scheme.onSecondary
-        }
+            ButtonType.Primary -> when (pressed) {
+                true -> scheme.graphicPrimaryActive
+                false -> scheme.graphicPrimary
+            } to scheme.fontPrimary
 
-        val backgroundColor = if (pressed) {
-            containerColor.darken(PRESSED_OVERLAY_ALPHA)
-        } else {
-            containerColor
+            ButtonType.Secondary -> when (pressed) {
+                true -> scheme.graphicSecondaryActive
+                false -> scheme.graphicSecondary
+            } to scheme.fontSecondary
         }
 
         return ButtonDefaults.buttonColors(
-            containerColor = backgroundColor,
+            containerColor = containerColor,
             contentColor = contentColor,
         )
     }
