@@ -38,9 +38,3 @@ internal val Order.amount get() = when (status) {
     OrderStatus.Refund -> "−" + total.money()
     else -> total.money()
 }
-
-internal fun orderNoun(count: Int) = when {
-    count % 100 in 11..14 -> "заказов"
-    count % 10 == 1 -> "заказа"
-    else -> "заказов"
-}

@@ -1,6 +1,7 @@
 package com.example.gastroflow.pos.database.dao
 
 import androidx.room.*
+import androidx.sqlite.db.SupportSQLiteQuery
 import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
 import com.example.gastroflow.pos.database.tables.OrderRow
@@ -21,8 +22,18 @@ data class OrderWithGuests(
 @Dao
 abstract class OrderDao {
     @Transaction
-    @Query("SELECT * FROM orders")
-    abstract fun observe(): Flow<List<OrderWithGuests>>
+    @Query("SELECT * FROM orders WHERE id = :id")
+    abstract fun observe(id: Int): Flow<OrderWithGuests?>
+
+    @Transaction
+    @RawQuery
+    abstract suspend fun batch(query: SupportSQLiteQuery): List<OrderWithGuests>
+
+    @Query("SELECT DISTINCT employee FROM orders WHERE closedAt IS NOT NULL AND employee != '' ORDER BY employee")
+    abstract fun employees(): Flow<List<String>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM guests JOIN order_lines ON guestNumber = number WHERE orderId = :id)")
+    abstract suspend fun hasItems(id: Int): Boolean
 
     @Query("SELECT * FROM orders WHERE id = :id")
     abstract suspend fun findOrder(id: Int): OrderRow?

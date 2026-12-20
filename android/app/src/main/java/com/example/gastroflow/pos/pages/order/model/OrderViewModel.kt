@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.gastroflow.pos.entities.menu.data.MenuRepository
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
 import com.example.gastroflow.pos.entities.order.model.Guest
+import com.example.gastroflow.pos.entities.order.model.Order
+import com.example.gastroflow.pos.entities.order.model.OrderFilter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
@@ -27,15 +29,29 @@ class OrderViewModel(
         load()
     }
 
+    val employees = orders.employees
+    fun list(filter: OrderFilter, limit: StateFlow<Int>) = orders.list(filter, limit).catch {
+        if (it is CancellationException) throw it
+        Log.e("Order", "Cannot load orders", it)
+        state.update { current -> current.copy(error = "Не удалось загрузить заказы") }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun load() {
         observation?.cancel()
         state.update { it.copy(loading = true, error = null) }
         observation = runDatabase {
             menu.seed()
             orders.initialize()
-            combine(menu.dishes, orders.orders) { dishes, rows -> dishes to rows }
-                .collect { (dishes, rows) ->
-                    state.update { it.copy(dishes = dishes, orders = rows, loading = false) }
+            val editing = state.map { it.editing }.distinctUntilChanged().flatMapLatest { id ->
+                if (id == null) flowOf(null) else orders.observe(id)
+            }
+            combine(menu.dishes, editing) { dishes, order -> dishes to order }
+                .collect { (dishes, order) ->
+                    state.update {
+                        if (it.editing != order?.number) it
+                        else it.copy(dishes = dishes, order = order ?: Order(emptyList(), 1), loading = false)
+                    }
                 }
         }
     }
@@ -45,7 +61,8 @@ class OrderViewModel(
     fun resetSessionUi() {
         creating?.cancel()
         state.update {
-            it.copy(editing = null, search = "", category = HITS, promotedCategories = emptyList(), pendingGuestRemoval = null)
+            it.copy(editing = null, loading = it.loading && it.editing == null, search = "",
+                category = HITS, promotedCategories = emptyList(), pendingGuestRemoval = null)
         }
     }
 
@@ -55,10 +72,18 @@ class OrderViewModel(
             is OrderAction.Create -> if (creating?.isActive != true) {
                 creating = write {
                     val id = orders.create(action.employee)
-                    state.update { it.copy(editing = id) }
+                    state.update { it.copy(editing = id, loading = true) }
                 }
             }
-            is OrderAction.Resume -> state.update { it.copy(editing = action.order.number) }
+            is OrderAction.Resume -> state.update { it.copy(editing = action.order.number, loading = true) }
+            OrderAction.CancelOrder, OrderAction.SendToKitchen -> {
+                val id = state.value.editing ?: return
+                state.update { it.copy(loading = true) }
+                write {
+                    orders.finish(id, cancel = action == OrderAction.CancelOrder)
+                    if (state.value.editing == id) resetSessionUi()
+                }
+            }
             is OrderAction.Advance -> write { orders.advance(action.order) }
             is OrderAction.Search -> state.update { it.copy(search = action.value) }
             is OrderAction.Category -> state.update { it.selectCategory(action.value, action.fromOverflow) }

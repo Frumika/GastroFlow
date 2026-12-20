@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.pages.order.ui
+package com.example.gastroflow.pos.shared.ui.dropdown
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,13 +27,13 @@ import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.shared.theme.Theme
 
 @Composable
-internal fun OrderDropdown(
+internal fun AppDropdown(
     label: String,
     items: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    onWhite: Boolean = true,
+    type: DropdownType = DropdownType.Primary,
     minMenuWidth: Dp = 0.dp,
     footer: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
@@ -42,14 +42,14 @@ internal fun OrderDropdown(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val colors = Theme.color
-    val style = OrderDropdownStyle
+    val style = AppDropdownStyle
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val maxListHeight = (windowHeight - 250.dp).coerceIn(style.itemHeight, style.listHeight)
     BoxWithConstraints(modifier, propagateMinConstraints = true) {
         val menuWidth = maxWidth.coerceAtLeast(minMenuWidth)
         Row(
             Modifier.heightIn(min = style.itemHeight)
-                .background(style.background(false, pressed, onWhite), style.anchorShape)
+                .background(style.background(false, pressed, type), style.anchorShape)
                 .clickable(interactionSource = interaction, indication = null, role = Role.DropdownList) {
                     focus.clearFocus()
                     expanded = true
@@ -58,7 +58,7 @@ internal fun OrderDropdown(
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, Modifier.weight(1f, fill = onWhite), style = Theme.typography.labelSmall,
+            Text(label, Modifier.weight(1f), style = Theme.typography.labelSmall,
                 color = colors.fontTertiary)
             Icon(
                 painterResource(R.drawable.ic_down_small_fill), contentDescription = null,
@@ -88,7 +88,7 @@ internal fun OrderDropdown(
                     val down by source.collectIsPressedAsState()
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = style.itemHeight)
-                            .background(style.background(selected, down, onWhite = false), style.anchorShape)
+                            .background(style.background(selected, down, DropdownType.Primary), style.anchorShape)
                             .selectable(selected, interactionSource = source, indication = null) {
                                 expanded = false
                                 onSelect(index)

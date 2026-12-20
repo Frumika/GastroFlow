@@ -16,7 +16,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.entities.order.model.Guest
-import com.example.gastroflow.pos.pages.order.ui.OrderDropdownStyle
+import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdownStyle
 import com.example.gastroflow.pos.pages.order.ui.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
@@ -37,7 +37,7 @@ internal fun OrderActionsMenu(guestNumber: Long, onRemoveGuest: () -> Unit) {
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = OrderDropdownStyle.menuShape,
+            shape = AppDropdownStyle.menuShape,
             containerColor = Theme.color.backgroundPrimary,
             tonalElevation = 0.dp,
         ) {

@@ -15,7 +15,7 @@ import com.example.gastroflow.pos.widgets.header.ui.tabgroup.TabGroup
 import com.example.gastroflow.pos.widgets.header.ui.tabitem.TabItem
 
 enum class AppSection(val title: String) {
-    Orders("Заказы"), History("История"), Hall("Зал"), Shift("Смена")
+    Orders("Заказы"), History("История"), Hall("Зал")
 }
 
 @Composable

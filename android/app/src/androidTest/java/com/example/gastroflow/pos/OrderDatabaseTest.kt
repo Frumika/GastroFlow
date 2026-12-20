@@ -4,15 +4,59 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
+import com.example.gastroflow.pos.entities.order.model.OrderColumn
+import com.example.gastroflow.pos.entities.order.model.OrderFilter
+import com.example.gastroflow.pos.entities.order.model.OrderStatus
 import com.example.gastroflow.pos.entities.order.model.OrderType
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.util.UUID
 
 class OrderDatabaseTest {
-    private suspend fun OrderRepository.current(id: Int = 148) = orders.first().single { it.number == id }
+    private suspend fun OrderRepository.current(id: Int = 148) = requireNotNull(observe(id).first())
+
+    @Test
+    fun listLoadsMoreAndCheckoutMovesOrdersBetweenLists() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val store = OrderRepository(db)
+            store.initialize()
+            val active = OrderFilter(false, LocalDate.now().minusDays(10))
+            val limit = MutableStateFlow(4)
+            val sizes = mutableListOf<Int>()
+            withTimeout(5000) {
+                store.list(active, limit).take(3).collect {
+                    sizes.add(it.rows.size)
+                    assertEquals(it.rows.size, it.rows.distinctBy { row -> row.number }.size)
+                    limit.value += 4
+                }
+            }
+            assertEquals(listOf(4, 8, 9), sizes)
+            val first = store.create("Анна")
+            store.editor(first).add("tea", "Чай", 15_000)
+            store.finish(first, cancel = false)
+            assertEquals(OrderStatus.Cooking, store.current(first).status)
+            val second = store.create("Анна")
+            store.editor(second).add("coffee", "Кофе", 24_000)
+            store.finish(second, cancel = true)
+            val rows = store.list(active.toggle(OrderColumn.Amount), limit).first().rows
+            assertEquals(rows.sortedByDescending { it.total }, rows)
+            assertEquals(false, rows.any { it.number == second })
+            val history = OrderFilter(true, query = second.toString(), employee = "Анна")
+            assertEquals(OrderStatus.Cancelled, store.list(history, limit).first().rows.single().status)
+            assertEquals(true, store.list(history.copy(date = active.date), limit).first().rows.isEmpty())
+        } finally {
+            db.close()
+        }
+    }
 
     @Test
     fun activeOrdersKeepSeparateGuestsLinesAndTables() = runBlocking {
@@ -40,7 +84,7 @@ class OrderDatabaseTest {
             assertEquals(24_000L, store.current(second).total)
             val empty = store.create("Анна")
             store.create("Анна")
-            assertEquals(false, store.orders.first().any { it.number == empty })
+            assertEquals(null, store.observe(empty).first())
         } finally {
             db.close()
         }

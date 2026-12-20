@@ -3,6 +3,9 @@ package com.example.gastroflow.pos.pages.order.ui.list
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -19,7 +22,6 @@ import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.entities.order.model.*
 import com.example.gastroflow.pos.pages.order.model.OrderAction
-import com.example.gastroflow.pos.pages.order.model.PAGE_SIZE
 import com.example.gastroflow.pos.pages.order.model.localTime
 import com.example.gastroflow.pos.pages.order.ui.money
 import com.example.gastroflow.pos.shared.theme.Theme
@@ -33,38 +35,43 @@ private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 
 @Composable
 internal fun OrdersTable(
-    rows: List<Order>, history: Boolean, descending: Boolean, onSort: () -> Unit,
+    window: OrderWindow?, filter: OrderFilter, onSort: (OrderColumn) -> Unit, onMore: (Int) -> Unit,
     onAction: (OrderAction) -> Unit, onDetails: (Order) -> Unit, modifier: Modifier,
 ) {
     val colors = Theme.color
+    val history = filter.history
+    val gap = if (history) 28.dp else 12.dp
+    val list = rememberLazyListState()
+    val rows = window?.rows.orEmpty()
+    val nearEnd by remember(list, rows.size) {
+        derivedStateOf { (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) >= rows.size - 5 }
+    }
+    LaunchedEffect(nearEnd, rows.size, window?.hasMore) {
+        if (nearEnd && window?.hasMore == true) onMore(rows.size)
+    }
     Column(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(colors.backgroundPrimary)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Heading("Заказ", Modifier.width(92.dp))
-            Row(Modifier.width(100.dp).heightIn(min = 46.dp).clickable(
-                interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onSort),
-                verticalAlignment = Alignment.CenterVertically) {
-                Heading(if (history) "Закрыт" else "Создан")
-                Icon(painterResource(R.drawable.ic_down_small_fill),
-                    if (descending) "Сначала новые" else "Сначала старые",
-                    Modifier.rotate(if (descending) 0f else 180f), tint = colors.iconPrimary)
-            }
-            Heading("Тип заказа", Modifier.weight(1.2f))
-            Heading(if (history) "Сотрудник" else "Выполнение", Modifier.weight(1.1f))
-            Heading("Оплата", Modifier.weight(1f))
-            if (history) Heading("Статус", Modifier.weight(.9f))
-            Box(Modifier.width(113.dp), contentAlignment = Alignment.CenterEnd) { Heading("Сумма") }
+            SortHeading(if (history) "Закрыт" else "Создан", OrderColumn.Time, filter.sort, onSort,
+                Modifier.width(100.dp))
+            SortHeading("Тип заказа", OrderColumn.Type, filter.sort, onSort, Modifier.weight(1.2f))
+            if (history) SortHeading("Сотрудник", OrderColumn.Employee, filter.sort, onSort, Modifier.weight(1.1f))
+            else SortHeading("Выполнение", OrderColumn.Status, filter.sort, onSort, Modifier.weight(1.1f))
+            SortHeading("Оплата", OrderColumn.Payment, filter.sort, onSort, Modifier.weight(1f))
+            if (history) SortHeading("Статус", OrderColumn.Status, filter.sort, onSort, Modifier.weight(.9f))
+            SortHeading("Сумма", OrderColumn.Amount, filter.sort, onSort, Modifier.width(113.dp))
             if (!history) Box(Modifier.width(172.dp), contentAlignment = Alignment.Center) { Heading("Действие") }
-            Spacer(Modifier.width(60.dp))
+            Spacer(Modifier.width(48.dp + gap))
         }
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val height = (maxHeight / PAGE_SIZE).coerceIn(58.dp, 72.dp)
-            if (rows.isEmpty()) Text("Заказов не найдено", Modifier.align(Alignment.Center),
+        Box(Modifier.fillMaxSize()) {
+            if (window == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = colors.graphicPrimary)
+            else if (rows.isEmpty()) Text("Заказов не найдено", Modifier.align(Alignment.Center),
                 color = colors.fontDisabled, style = Theme.typography.labelMedium)
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                for (order in rows) key(order.number) {
+            LazyColumn(Modifier.fillMaxSize(), state = list) {
+                items(rows, key = { it.number }) { order ->
                     HorizontalDivider(color = colors.graphicDisabled)
-                    Row(Modifier.fillMaxWidth().heightIn(min = height - 1.dp)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp)
                         .padding(horizontal = 16.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Cell("№ ${order.number}", Modifier.width(92.dp), colors.fontSecondary)
@@ -93,13 +100,31 @@ internal fun OrdersTable(
                                 color = if (order.status == OrderStatus.Refund) colors.fontAccent else colors.fontTertiary)
                         }
                         if (!history) Action(order, onAction)
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(gap))
                         AppButton(text = null, onClick = { onDetails(order) }, icon = painterResource(R.drawable.ic_chevron_right),
                             iconDescription = "Состав заказа № ${order.number}",
                             size = ComponentSize.Small, type = ButtonType.Neutral)
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SortHeading(
+    title: String, column: OrderColumn, sort: OrderSort?, onSort: (OrderColumn) -> Unit, modifier: Modifier,
+) {
+    Row(modifier.heightIn(min = 48.dp).clickable(
+        interactionSource = remember { MutableInteractionSource() }, indication = null,
+    ) { onSort(column) }, verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (column == OrderColumn.Amount) Arrangement.End else Arrangement.Start) {
+        Heading(title)
+        if (sort?.column == column) {
+            val descending = sort.direction == Direction.Descending
+            Icon(painterResource(R.drawable.ic_down_small_fill),
+                if (descending) "По убыванию" else "По возрастанию",
+                Modifier.size(22.dp).rotate(if (descending) 0f else 180f), tint = Theme.color.iconPrimary)
         }
     }
 }

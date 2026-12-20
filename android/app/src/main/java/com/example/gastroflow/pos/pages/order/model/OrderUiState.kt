@@ -10,7 +10,6 @@ const val ALL = "Все"
 
 data class OrderUiState(
     val order: Order = Order(emptyList(), 1),
-    val orders: List<Order> = emptyList(),
     val editing: Int? = null,
     val pendingGuestRemoval: Guest? = null,
     val dishes: List<Dish> = emptyList(),
@@ -43,6 +42,8 @@ data class OrderUiState(
 }
 
 sealed interface OrderAction {
+    data object SendToKitchen : OrderAction
+    data object CancelOrder : OrderAction
     data class Create(val employee: String) : OrderAction
     data class Resume(val order: Order) : OrderAction
     data class Advance(val order: Order) : OrderAction

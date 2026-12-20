@@ -1,7 +1,7 @@
 package com.example.gastroflow.pos
 
 import com.example.gastroflow.pos.entities.order.model.*
-import com.example.gastroflow.pos.pages.order.model.OrderFilter
+import com.example.gastroflow.pos.entities.order.data.queryBatch
 import com.example.gastroflow.pos.pages.order.ui.list.amount
 import com.example.gastroflow.pos.pages.order.ui.list.location
 import java.time.LocalDate
@@ -20,24 +20,35 @@ class OrderListTest {
     private val active = OrderFilter(false, day)
 
     @Test
-    fun activeExcludesEmptyAndOtherDaysAndSortsByCreation() {
-        val next = order.copy(number = 149, createdAt = midnight + 1)
-        val rows = listOf(order, next, order.copy(guests = emptyList()),
-            order.copy(createdAt = midnight - 1), order.copy(createdAt = midnight + 86_400_000))
-        assertEquals(listOf(next, order), active.apply(rows, zone))
-        assertEquals(listOf(order, next), active.copy(newestFirst = false).apply(rows, zone))
-        assertEquals(listOf(next), active.copy(query = "№ 149").apply(rows, zone))
+    fun everyColumnCyclesThroughDescendingAscendingAndDefault() {
+        OrderColumn.entries.forEach { column ->
+            val desc = active.toggle(column)
+            val asc = desc.toggle(column)
+            assertEquals(OrderSort(column, Direction.Descending), desc.sort)
+            assertEquals(OrderSort(column, Direction.Ascending), asc.sort)
+            assertEquals(active, asc.toggle(column))
+        }
+        assertEquals(OrderSort(OrderColumn.Status), active.toggle(OrderColumn.Time).toggle(OrderColumn.Status).sort)
     }
 
     @Test
-    fun historyUsesClosingDayAndCombinesFilters() {
+    fun activeHasNoDateBoundaryAndHistoryUsesClosingDate() {
+        val query = active.queryBatch(25, 0)
+        assertEquals(query.sql, active.copy(date = day.minusDays(1)).queryBatch(25, 0).sql)
+        assertEquals(2, query.argCount)
+        assertTrue(query.sql.contains("closedAt IS NULL"))
+        val history = active.copy(history = true, employee = "Анна", query = "№ 148",
+            type = OrderType.Takeaway, method = Payment.Card, status = OrderStatus.Closed).queryBatch(25, 24)
+        assertEquals(9, history.argCount)
+        assertTrue(history.sql.contains("closedAt >= ? AND closedAt < ?"))
+        assertFalse(history.sql.contains("Анна"))
+        assertFalse(history.sql.contains("148"))
+    }
+
+    @Test
+    fun refundAndCancelledOrdersShowSignedTotals() {
         val refund = order.copy(createdAt = midnight - 1, closedAt = midnight,
             status = OrderStatus.Refund, payment = Payment.Card, type = OrderType.Takeaway)
-        val rows = listOf(order, refund, refund.copy(employee = "Илья"), refund.copy(payment = Payment.Cash))
-        val filter = active.copy(history = true, status = OrderStatus.Refund, employee = "Анна",
-            method = Payment.Card, type = OrderType.Takeaway)
-        assertEquals(listOf(refund), filter.apply(rows, zone))
-        assertEquals(listOf(order), active.apply(rows, zone))
         assertEquals("С собой", refund.location)
         assertEquals("В зале · Стол 5", order.location)
         assertTrue(refund.amount.startsWith("−150"))
@@ -50,7 +61,6 @@ class OrderListTest {
         val paid = ready.copy(payment = Payment.Mixed)
         assertEquals(OrderStatus.Issued, ready.nextStatus)
         assertEquals(OrderStatus.Closed, paid.nextStatus)
-        assertEquals(listOf(paid), active.copy(paid = true).apply(listOf(ready, paid), zone))
         assertNull(order.nextStatus)
     }
 }

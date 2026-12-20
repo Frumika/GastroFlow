@@ -25,11 +25,11 @@ import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.entities.menu.model.Dish
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
-import com.example.gastroflow.pos.pages.order.ui.OrderSearch
 import com.example.gastroflow.pos.pages.order.ui.Choice
-import com.example.gastroflow.pos.pages.order.ui.OrderDropdown
+import com.example.gastroflow.pos.pages.order.ui.OrderSearch
 import com.example.gastroflow.pos.pages.order.ui.money
 import com.example.gastroflow.pos.shared.theme.Theme
+import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdown
 import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 
 @Composable
@@ -82,13 +82,12 @@ private fun Categories(state: OrderUiState, onAction: (OrderAction) -> Unit) {
                 Choice(title, title == state.category,
                     { onAction(OrderAction.Category(title)) }, Modifier.weight(1f))
             }
-            OrderDropdown(
+            AppDropdown(
                 label = "Ещё",
                 items = extra,
                 selectedIndex = extra.indexOf(state.category),
                 onSelect = { onAction(OrderAction.Category(extra[it], fromOverflow = true)) },
                 modifier = Modifier.weight(1f),
-                onWhite = false,
                 minMenuWidth = 220.dp,
             )
         }

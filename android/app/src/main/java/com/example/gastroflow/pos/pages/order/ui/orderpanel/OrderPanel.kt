@@ -22,14 +22,15 @@ import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderLine
 import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.pages.order.model.OrderAction
-import com.example.gastroflow.pos.pages.order.ui.OrderDropdown
-import com.example.gastroflow.pos.pages.order.ui.OrderDropdownStyle
 import com.example.gastroflow.pos.pages.order.ui.money
 import com.example.gastroflow.pos.shared.theme.Theme
-import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton
 import com.example.gastroflow.pos.shared.ui.button.ButtonType
+import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdown
+import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdownStyle
+import com.example.gastroflow.pos.shared.ui.dropdown.DropdownType
+import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 
 @Composable
 internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier: Modifier) {
@@ -49,7 +50,8 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val selected = order.guests.indexOfFirst { it.number == order.selected }
-                OrderDropdown(
+                AppDropdown(
+                    type = DropdownType.Secondary,
                     label = guests.getOrNull(selected) ?: "Гость",
                     items = guests,
                     selectedIndex = selected,
@@ -105,7 +107,8 @@ private fun OrderSelectors(order: Order, onAction: (OrderAction) -> Unit) {
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OrderDropdown(
+        AppDropdown(
+            type = DropdownType.Secondary,
             label = labels[order.type.ordinal],
             items = labels,
             selectedIndex = order.type.ordinal,
@@ -113,7 +116,8 @@ private fun OrderSelectors(order: Order, onAction: (OrderAction) -> Unit) {
             modifier = Modifier.weight(1f),
         )
         if (order.type == OrderType.DineIn) {
-            OrderDropdown(
+            AppDropdown(
+                type = DropdownType.Secondary,
                 label = "Стол ${order.tableNumber}",
                 items = tables,
                 selectedIndex = order.tableNumber - 1,
@@ -127,7 +131,7 @@ private fun OrderSelectors(order: Order, onAction: (OrderAction) -> Unit) {
                         notifier.show("Схема зала пока в разработке")
                     },
                     modifier = Modifier.fillMaxWidth()
-                        .padding(horizontal = OrderDropdownStyle.menuPadding)
+                        .padding(horizontal = AppDropdownStyle.menuPadding)
                         .padding(top = 8.dp),
                     size = ComponentSize.Small,
                     type = ButtonType.Primary,
@@ -202,14 +206,14 @@ private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
                 style = Theme.typography.labelLarge.copy(fontSize = 30.sp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppButton("На кухню", { notifier.show("Отправка на кухню пока в разработке") },
-                Modifier.weight(0.44f).heightIn(min = 64.dp),
+            AppButton("На кухню", { onAction(OrderAction.SendToKitchen) },
+                Modifier.weight(0.44f).heightIn(min = 64.dp), enabled = order.count > 0,
                 size = ComponentSize.Small, type = ButtonType.Secondary)
             AppButton("Оплатить", { notifier.show("Оплата пока в разработке") },
                 Modifier.weight(0.56f), size = ComponentSize.Large)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppButton("Отменить", { notifier.show("Отмена заказа пока в разработке") },
+            AppButton("Отменить", { onAction(OrderAction.CancelOrder) },
                 Modifier.weight(0.42f).heightIn(min = 60.dp),
                 type = ButtonType.Accent, size = ComponentSize.Small)
             AppButton("Разделить счёт", { notifier.show("Разделение счёта пока в разработке") },

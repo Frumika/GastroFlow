@@ -3,34 +3,66 @@ package com.example.gastroflow.pos.entities.order.data
 import androidx.room.withTransaction
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.database.dao.GuestWithLines
+import com.example.gastroflow.pos.database.dao.OrderWithGuests
 import com.example.gastroflow.pos.database.tables.LineRow
 import com.example.gastroflow.pos.database.tables.OrderRow
 import com.example.gastroflow.pos.entities.order.model.DEFAULT_TABLE
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.Order
+import com.example.gastroflow.pos.entities.order.model.OrderFilter
 import com.example.gastroflow.pos.entities.order.model.OrderLine
-import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.entities.order.model.OrderStatus
-import com.example.gastroflow.pos.entities.order.model.nextStatus
+import com.example.gastroflow.pos.entities.order.model.OrderType
+import com.example.gastroflow.pos.entities.order.model.OrderWindow
 import com.example.gastroflow.pos.entities.order.model.Payment
-import kotlinx.coroutines.flow.map
+import com.example.gastroflow.pos.entities.order.model.nextStatus
 import java.util.UUID
+import kotlinx.coroutines.flow.*
 
 class OrderRepository(private val database: PosDatabase) {
     private val dao = database.order()
 
-    val orders = dao.observe().map { rows ->
-        rows.map { (row, data) ->
-            val guests = data.sortedBy { it.guest.number }
-            Order(
-                number = row.id, createdAt = row.createdAt, employee = row.employee,
-                status = OrderStatus.valueOf(row.status), payment = row.payment?.let(Payment::valueOf),
-                closedAt = row.closedAt, tableNumber = row.tableNumber,
-                type = if (row.takeaway) OrderType.Takeaway else OrderType.DineIn,
-                guests = guests.map(GuestWithLines::toModel),
-                selected = guests.first { it.guest.selected }.guest.label,
-            )
+    fun observe(id: Int) = dao.observe(id).map { it?.toModel() }
+    val employees = dao.employees()
+
+    // При изменении данных перечитываем уже показанное окно, чтобы сдвиг строк
+    // между порциями не оставлял дубликатов и пропусков.
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun list(filter: OrderFilter, limit: StateFlow<Int>): Flow<OrderWindow> =
+        database.invalidationTracker.createFlow("orders", "guests", "order_lines").flatMapLatest {
+            flow {
+                var loaded = emptyList<Order>()
+                limit.collect { target ->
+                    val count = target - loaded.size
+                    if (count > 0) {
+                        val batch = dao.batch(filter.queryBatch(count + 1, loaded.size))
+                        loaded = loaded + batch.take(count).map { it.toModel() }
+                        emit(OrderWindow(loaded, batch.size > count))
+                    }
+                }
+            }
         }
+
+    private fun OrderWithGuests.toModel(): Order {
+        val row = order
+        val sorted = guests.sortedBy { it.guest.number }
+        return Order(
+            number = row.id, createdAt = row.createdAt, employee = row.employee,
+            status = OrderStatus.valueOf(row.status), payment = row.payment?.let(Payment::valueOf),
+            closedAt = row.closedAt, tableNumber = row.tableNumber,
+            type = if (row.takeaway) OrderType.Takeaway else OrderType.DineIn,
+            guests = sorted.map(GuestWithLines::toModel),
+            selected = sorted.first { it.guest.selected }.guest.label,
+        )
+    }
+
+    suspend fun finish(id: Int, cancel: Boolean) = database.withTransaction {
+        val row = dao.findOrder(id) ?: return@withTransaction
+        if (row.status != OrderStatus.Open.name || (!cancel && !dao.hasItems(id))) return@withTransaction
+        dao.updateOrder(row.copy(
+            status = if (cancel) OrderStatus.Cancelled.name else OrderStatus.Cooking.name,
+            closedAt = if (cancel) System.currentTimeMillis() else null,
+        ))
     }
 
     suspend fun initialize() = database.withTransaction {

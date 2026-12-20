@@ -1,5 +1,6 @@
 package com.example.gastroflow.pos
 
+import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.gastroflow.pos.entities.order.model.*
@@ -15,28 +16,45 @@ class OrdersListScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun pageSearchResumeAndDate() {
-        val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)))),
-            selected = 1, createdAt = System.currentTimeMillis())
-        val rows = (141..148).map { order.copy(number = it) } + order.copy(number = 149, guests = emptyList())
-        var action: OrderAction? = null
+    fun scrollingNearEndRequestsAnotherBatch() {
+        val orders = (1..24).map { Order(emptyList(), 1, number = it) }
+        val requests = mutableListOf<Int>()
         compose.setContent {
             AppTheme {
                 AppNotifierHost {
-                    OrdersScreen(rows, history = false, onCreate = {}, onAction = { action = it })
+                    OrdersScreen(OrderWindow(orders, true), OrderFilter(false), emptyList(),
+                        {}, { requests.add(it) }, {}, {})
                 }
             }
         }
-        compose.onNodeWithText("№ 149").assertDoesNotExist()
-        compose.onNodeWithText("№ 148").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Следующая страница").performClick()
-        compose.onNodeWithText("№ 141").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Поиск по номеру заказа").performTextInput("148")
+        compose.runOnIdle { assertEquals(0, requests.size) }
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(21)
+        compose.runOnIdle { assertEquals(listOf(24), requests) }
+    }
+
+    @Test
+    fun activeHasNoDateAndSupportsResumeAndThreeWaySort() {
+        val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)))), selected = 1)
+        var action: OrderAction? = null
+        compose.setContent {
+            var filter by remember { mutableStateOf(OrderFilter(false)) }
+            AppTheme {
+                AppNotifierHost {
+                    OrdersScreen(OrderWindow(listOf(order), false), filter, emptyList(),
+                        { filter = it }, {}, {}, { action = it })
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Предыдущий день").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Следующая страница").assertDoesNotExist()
+        val sum = compose.onNodeWithText("Сумма")
+        sum.performClick()
+        compose.onNodeWithContentDescription("По убыванию").assertExists()
+        sum.performClick()
+        compose.onNodeWithContentDescription("По возрастанию").assertExists()
+        sum.performClick()
+        compose.onNodeWithContentDescription("По возрастанию").assertDoesNotExist()
         compose.onNodeWithText("Продолжить").performClick()
         compose.runOnIdle { assertEquals(OrderAction.Resume(order), action) }
-        compose.onNodeWithContentDescription("Предыдущий день").performClick()
-        compose.onNodeWithText("Заказов не найдено").assertExists()
-        compose.onNodeWithContentDescription("Следующий день").performClick()
-        compose.onNodeWithText("№ 148").assertExists()
     }
 }
