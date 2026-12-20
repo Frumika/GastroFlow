@@ -15,6 +15,7 @@ import com.example.gastroflow.pos.entities.order.model.OrderStatus
 import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.entities.order.model.OrderWindow
 import com.example.gastroflow.pos.entities.order.model.Payment
+import com.example.gastroflow.pos.entities.order.model.PaymentStatus
 import com.example.gastroflow.pos.entities.order.model.nextStatus
 import java.util.UUID
 import kotlinx.coroutines.flow.*
@@ -49,6 +50,7 @@ class OrderRepository(private val database: PosDatabase) {
         return Order(
             number = row.id, createdAt = row.createdAt, employee = row.employee,
             status = OrderStatus.valueOf(row.status), payment = row.payment?.let(Payment::valueOf),
+            paymentStatus = PaymentStatus.valueOf(row.paymentStatus),
             closedAt = row.closedAt, tableNumber = row.tableNumber,
             type = if (row.takeaway) OrderType.Takeaway else OrderType.DineIn,
             guests = sorted.map(GuestWithLines::toModel),
@@ -58,7 +60,11 @@ class OrderRepository(private val database: PosDatabase) {
 
     suspend fun finish(id: Int, cancel: Boolean) = database.withTransaction {
         val row = dao.findOrder(id) ?: return@withTransaction
-        if (row.status != OrderStatus.Open.name || (!cancel && !dao.hasItems(id))) return@withTransaction
+        if (row.status != OrderStatus.Open.name) return@withTransaction
+        if (!dao.hasItems(id)) {
+            if (cancel) discardEmpty(id)
+            return@withTransaction
+        }
         dao.updateOrder(row.copy(
             status = if (cancel) OrderStatus.Cancelled.name else OrderStatus.Cooking.name,
             closedAt = if (cancel) System.currentTimeMillis() else null,
@@ -69,17 +75,20 @@ class OrderRepository(private val database: PosDatabase) {
         if (dao.findOrder(147) == null) {
             seedExampleOrders(dao)
         }
+        if (dao.findOrder(129) == null) seedPartialOrder(dao)
     }
 
     suspend fun create(employee: String): Int = database.withTransaction {
         val id = (dao.lastNumber() ?: 147) + 1
-        for (empty in dao.emptyOrders()) {
-            dao.clearGuests(empty)
-            dao.deleteOrder(empty)
-        }
+        for (empty in dao.emptyOrders()) discardEmpty(empty)
         dao.insertOrder(OrderRow(id, DEFAULT_TABLE, System.currentTimeMillis(), employee))
         dao.addGuest(id)
         id
+    }
+
+    private suspend fun discardEmpty(id: Int) {
+        dao.clearGuests(id)
+        dao.deleteOrder(id)
     }
 
     fun editor(id: Int) = OrderEditor(database, id)

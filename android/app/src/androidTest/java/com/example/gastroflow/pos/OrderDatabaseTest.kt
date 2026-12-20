@@ -8,6 +8,7 @@ import com.example.gastroflow.pos.entities.order.model.OrderColumn
 import com.example.gastroflow.pos.entities.order.model.OrderFilter
 import com.example.gastroflow.pos.entities.order.model.OrderStatus
 import com.example.gastroflow.pos.entities.order.model.OrderType
+import com.example.gastroflow.pos.entities.order.model.PaymentStatus
 import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,32 @@ import org.junit.Test
 
 class OrderDatabaseTest {
     private suspend fun OrderRepository.current(id: Int = 148) = requireNotNull(observe(id).first())
+
+    @Test
+    fun paymentFiltersAreExclusiveAndEmptyCancellationLeavesNoRecord() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val store = OrderRepository(db)
+            store.initialize()
+            val limit = MutableStateFlow(24)
+            for (status in PaymentStatus.entries) {
+                val rows = store.list(OrderFilter(false, paymentStatus = status), limit).first().rows
+                assertEquals(true, rows.isNotEmpty())
+                assertEquals(setOf(status), rows.map { it.paymentStatus }.toSet())
+            }
+            val id = store.create("Анна")
+            val editor = store.editor(id)
+            editor.add("tea", "Чай", 15_000)
+            editor.remove(store.current(id).guests.single().lines.single().id)
+            editor.addGuest()
+            store.finish(id, cancel = true)
+            assertEquals(null, store.observe(id).first())
+            assertEquals(true, store.list(OrderFilter(true, query = id.toString()), limit).first().rows.isEmpty())
+        } finally {
+            db.close()
+        }
+    }
 
     @Test
     fun listLoadsMoreAndCheckoutMovesOrdersBetweenLists() = runBlocking {
@@ -39,7 +66,7 @@ class OrderDatabaseTest {
                     limit.value += 4
                 }
             }
-            assertEquals(listOf(4, 8, 9), sizes)
+            assertEquals(listOf(4, 8, 10), sizes)
             val first = store.create("Анна")
             store.editor(first).add("tea", "Чай", 15_000)
             store.finish(first, cancel = false)

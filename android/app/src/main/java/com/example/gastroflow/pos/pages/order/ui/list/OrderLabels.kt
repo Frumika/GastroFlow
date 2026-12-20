@@ -25,6 +25,12 @@ internal val OrderStatus.group get() = when (this) {
     OrderStatus.Refund -> "Возвраты"
 }
 
+internal val PaymentStatus.label get() = when (this) {
+    PaymentStatus.Paid -> "Оплачен"
+    PaymentStatus.Unpaid -> "Не оплачен"
+    PaymentStatus.Partial -> "Частично оплачен"
+}
+
 internal val Payment.label get() = when (this) {
     Payment.Cash -> "Наличные"
     Payment.Card -> "Картой"

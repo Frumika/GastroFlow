@@ -16,7 +16,7 @@ data class OrderFilter(
     val type: OrderType? = null,
     val employee: String? = null,
     val method: Payment? = null,
-    val paid: Boolean? = null,
+    val paymentStatus: PaymentStatus? = null,
     val query: String = "",
     val sort: OrderSort? = null,
 ) : java.io.Serializable {

@@ -210,14 +210,14 @@ private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
                 Modifier.weight(0.44f).heightIn(min = 64.dp), enabled = order.count > 0,
                 size = ComponentSize.Small, type = ButtonType.Secondary)
             AppButton("Оплатить", { notifier.show("Оплата пока в разработке") },
-                Modifier.weight(0.56f), size = ComponentSize.Large)
+                Modifier.weight(0.56f), enabled = order.count > 0, size = ComponentSize.Large)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AppButton("Отменить", { onAction(OrderAction.CancelOrder) },
                 Modifier.weight(0.42f).heightIn(min = 60.dp),
                 type = ButtonType.Accent, size = ComponentSize.Small)
             AppButton("Разделить счёт", { notifier.show("Разделение счёта пока в разработке") },
-                Modifier.weight(0.58f).heightIn(min = 60.dp),
+                Modifier.weight(0.58f).heightIn(min = 60.dp), enabled = order.canSplit,
                 type = ButtonType.Secondary, size = ComponentSize.Small)
             OrderActionsMenu(order.selected) { onAction(OrderAction.RemoveGuest(order.selected)) }
         }

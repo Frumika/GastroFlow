@@ -88,9 +88,9 @@ internal fun OrdersTable(
                                 Cell(order.status.label)
                             }
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                if (order.payment == null) Cell("Не оплачен", color = colors.fontWarning)
-                                else {
-                                    Cell("Оплачен", color = colors.fontPositive)
+                                val paid = order.paymentStatus == PaymentStatus.Paid
+                                Cell(order.paymentStatus.label, color = if (paid) colors.fontPositive else colors.fontWarning)
+                                if (paid) {
                                     Icon(painterResource(R.drawable.ic_check), null, tint = colors.fontPositive)
                                 }
                             }
@@ -179,7 +179,9 @@ internal fun OrderDetails(order: Order, dismiss: () -> Unit) {
         title = { Cell("Заказ № ${order.number} · ${order.location}") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Cell("${order.status.label} · ${order.payment?.label ?: "Без оплаты"}")
+                val payment = if (order.status.historical) order.payment?.label ?: "Без оплаты"
+                    else order.paymentStatus.label
+                Cell("${order.status.label} · $payment")
                 for (guest in order.guests.filter { it.count > 0 }) {
                     Heading("Гость ${guest.number}")
                     for (line in guest.lines) {

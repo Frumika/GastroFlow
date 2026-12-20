@@ -56,9 +56,22 @@ class OrderListTest {
     }
 
     @Test
+    fun splitRequiresAtLeastTwoGuestsAndItemsForEveryone() {
+        val first = order.guests.single()
+        val second = first.copy(number = 2)
+        val empty = Guest(3, emptyList())
+        assertFalse(order.canSplit)
+        assertFalse(order.copy(guests = listOf(first, empty)).canSplit)
+        assertTrue(order.copy(guests = listOf(first, second)).canSplit)
+        assertFalse(order.copy(guests = listOf(first, second, empty)).canSplit)
+    }
+
+    @Test
     fun issuedOrdersCloseOnlyWhenPaid() {
         val ready = order.copy(status = OrderStatus.Ready)
-        val paid = ready.copy(payment = Payment.Mixed)
+        val paid = ready.copy(payment = Payment.Mixed, paymentStatus = PaymentStatus.Paid)
+        val partial = ready.copy(payment = Payment.Card, paymentStatus = PaymentStatus.Partial)
+        assertEquals(OrderStatus.Issued, partial.nextStatus)
         assertEquals(OrderStatus.Issued, ready.nextStatus)
         assertEquals(OrderStatus.Closed, paid.nextStatus)
         assertNull(order.nextStatus)

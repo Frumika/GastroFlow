@@ -61,19 +61,14 @@ internal fun OrdersScreen(
                     Filter("Сотрудник", employees, filter.employee, { it }, Modifier.weight(1.1f)) {
                         onFilter(filter.copy(employee = it))
                     }
-                }
-                val options = Payment.entries.map { it.label } +
-                    if (history) emptyList() else listOf("Оплачен", "Не оплачен")
-                val selected = filter.method?.label ?: filter.paid?.let { if (it) "Оплачен" else "Не оплачен" }
-                Filter("Способ оплаты", options, selected, { it }, Modifier.weight(1.15f)) { option ->
-                    onFilter(filter.copy(
-                        method = Payment.entries.find { it.label == option },
-                        paid = when (option) {
-                            "Оплачен" -> true
-                            "Не оплачен" -> false
-                            else -> null
-                        },
-                    ))
+                    Filter("Способ оплаты", Payment.entries, filter.method, { it.label }, Modifier.weight(1.15f)) {
+                        onFilter(filter.copy(method = it))
+                    }
+                } else {
+                    Filter("Статус оплаты", PaymentStatus.entries, filter.paymentStatus,
+                        { it.label }, Modifier.width(224.dp)) {
+                        onFilter(filter.copy(paymentStatus = it))
+                    }
                 }
                 Spacer(Modifier.weight(if (history) .1f else 1.4f))
                 OrderSearch(filter.query, { onFilter(filter.copy(query = it)) }, Modifier.width(282.dp).height(48.dp),

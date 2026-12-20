@@ -15,8 +15,8 @@ internal fun OrderFilter.queryBatch(limit: Int, offset: Int): SimpleSQLiteQuery 
         args += date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     } else {
         conditions += "closedAt IS NULL"
-        conditions += "EXISTS (SELECT 1 FROM guests g JOIN order_lines l ON l.guestNumber = g.number WHERE g.orderId = o.id)"
     }
+    conditions += "EXISTS (SELECT 1 FROM guests g JOIN order_lines l ON l.guestNumber = g.number WHERE g.orderId = o.id)"
     fun match(column: String, value: Any?) {
         if (value != null) {
             conditions += "$column = ?"
@@ -27,7 +27,7 @@ internal fun OrderFilter.queryBatch(limit: Int, offset: Int): SimpleSQLiteQuery 
     match("takeaway", type?.let { it == OrderType.Takeaway })
     match("employee", employee)
     match("payment", method?.name)
-    paid?.let { conditions += if (it) "payment IS NOT NULL" else "payment IS NULL" }
+    match("paymentStatus", paymentStatus?.name)
     val number = query.trim().removePrefix("№").trim()
     if (number.isNotEmpty()) {
         conditions += "instr(CAST(o.id AS TEXT), ?) > 0"
@@ -38,7 +38,8 @@ internal fun OrderFilter.queryBatch(limit: Int, offset: Int): SimpleSQLiteQuery 
         OrderColumn.Time -> time
         OrderColumn.Type -> "takeaway"
         OrderColumn.Employee -> "employee"
-        OrderColumn.Payment -> if (history) "COALESCE(payment, '')" else "(payment IS NOT NULL)"
+        OrderColumn.Payment -> if (history) "COALESCE(payment, '')" else
+            "CASE paymentStatus WHEN 'Paid' THEN 2 WHEN 'Partial' THEN 1 ELSE 0 END"
         OrderColumn.Status -> """CASE status WHEN 'Open' THEN 0 WHEN 'Placed' THEN 1
             WHEN 'Cooking' THEN 2 WHEN 'Ready' THEN 3 WHEN 'Issued' THEN 4
             WHEN 'Closed' THEN 5 WHEN 'Cancelled' THEN 6 ELSE 7 END"""

@@ -6,6 +6,7 @@ import com.example.gastroflow.pos.database.tables.LineRow
 import com.example.gastroflow.pos.database.tables.OrderRow
 import com.example.gastroflow.pos.entities.order.model.OrderStatus
 import com.example.gastroflow.pos.entities.order.model.Payment
+import com.example.gastroflow.pos.entities.order.model.PaymentStatus
 import java.time.ZonedDateTime
 
 // Локальные примеры для кассы. Заполняются один раз, включая предыдущий день.
@@ -29,6 +30,7 @@ internal suspend fun seedExampleOrders(dao: OrderDao) {
             createdAt = time.minusMinutes(if (status.historical) 20 else 0).toInstant().toEpochMilli(),
             employee = if (index % 3 == 0) "Илья Соколов" else "Анна Котова",
             status = status.name,
+            paymentStatus = if (paid) PaymentStatus.Paid.name else PaymentStatus.Unpaid.name,
             payment = if (paid) Payment.entries[index % Payment.entries.size].name else null,
             closedAt = if (status.historical) time.toInstant().toEpochMilli() else null,
         ))
@@ -38,4 +40,16 @@ internal suspend fun seedExampleOrders(dao: OrderDao) {
             dao.save(LineRow(guest, "fries-$id", "fries", "Картофель фри", 19_000, 1))
         }
     }
+}
+
+// Отдельный пример для новых и уже установленных касс. Существующие заказы не меняем.
+internal suspend fun seedPartialOrder(dao: OrderDao) {
+    dao.insertOrder(OrderRow(
+        id = 129, tableNumber = 4, employee = "Анна Котова",
+        createdAt = System.currentTimeMillis() - 3_600_000L,
+        status = OrderStatus.Cooking.name, payment = Payment.Card.name,
+        paymentStatus = PaymentStatus.Partial.name,
+    ))
+    val guest = dao.insertGuest(GuestRow(orderId = 129))
+    dao.save(LineRow(guest, "coffee-129", "cappuccino", "Капучино", 24_000, 2))
 }

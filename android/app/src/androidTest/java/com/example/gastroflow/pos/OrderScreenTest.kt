@@ -23,6 +23,27 @@ class OrderScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun checkoutButtonsFollowItemsAndGuests() {
+        val empty = Guest(1, emptyList())
+        val filled = Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)))
+        val order = mutableStateOf(Order(listOf(empty), 1))
+        compose.setContent {
+            AppTheme {
+                AppNotifierHost { OrderScreen(OrderUiState(order = order.value, loading = false)) {} }
+            }
+        }
+        val pay = compose.onNodeWithText("Оплатить")
+        val split = compose.onNodeWithText("Разделить счёт")
+        pay.assertIsNotEnabled()
+        split.assertIsNotEnabled()
+        compose.runOnIdle { order.value = Order(listOf(filled, empty.copy(number = 2)), 1) }
+        pay.assertIsEnabled()
+        split.assertIsNotEnabled()
+        compose.runOnIdle { order.value = Order(listOf(filled, filled.copy(number = 2)), 1) }
+        split.assertIsEnabled()
+    }
+
+    @Test
     fun tabletOrderHasReadableTextAndSeparateEditAndAddActions() {
         val dish = Dish("wrap_chicken", "Ролл с курицей", 34_000, "Закуски", true)
         val lines = List(12) { OrderLine(it.toString(), "fries", "Картофель фри", 19_000) }

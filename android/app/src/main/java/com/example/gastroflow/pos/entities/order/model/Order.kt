@@ -38,6 +38,7 @@ enum class OrderStatus {
 }
 
 enum class Payment { Card, Cash, Mixed }
+enum class PaymentStatus { Paid, Unpaid, Partial }
 
 data class Order(
     val guests: List<Guest>,
@@ -49,8 +50,10 @@ data class Order(
     val employee: String = "",
     val status: OrderStatus = OrderStatus.Open,
     val payment: Payment? = null,
+    val paymentStatus: PaymentStatus = PaymentStatus.Unpaid,
     val closedAt: Long? = null,
 ) {
+    val canSplit get() = guests.size >= 2 && guests.all { it.lines.isNotEmpty() }
     val guest get() = guests.firstOrNull { it.number == selected }
     val count get() = guests.sumOf { it.count }
     val total get() = guests.sumOf { it.total }
@@ -60,6 +63,6 @@ val Order.nextStatus: OrderStatus?
     get() = when (status) {
         OrderStatus.Placed -> OrderStatus.Cooking
         OrderStatus.Cooking -> OrderStatus.Ready
-        OrderStatus.Ready -> if (payment != null) OrderStatus.Closed else OrderStatus.Issued
+        OrderStatus.Ready -> if (paymentStatus == PaymentStatus.Paid) OrderStatus.Closed else OrderStatus.Issued
         else -> null
     }

@@ -16,7 +16,7 @@ import com.example.gastroflow.pos.database.tables.OrderRow
 
 @Database(
     entities = [DishRow::class, GuestRow::class, LineRow::class, OrderRow::class],
-    version = 4,
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -33,7 +33,7 @@ abstract class PosDatabase : RoomDatabase() {
         fun get(context: Context): PosDatabase =
             instance ?: Room.databaseBuilder(
                 context.applicationContext, PosDatabase::class.java, "pos.db"
-            ).addMigrations(MultipleOrders).build().also { instance = it }
+            ).addMigrations(MultipleOrders, PaymentStatuses).build().also { instance = it }
     }
 }
 
@@ -53,5 +53,12 @@ internal object MultipleOrders : Migration(3, 4) {
         db.execSQL("INSERT OR IGNORE INTO orders (id, tableNumber) SELECT 1, 5 WHERE EXISTS (SELECT 1 FROM guests)")
         db.execSQL("UPDATE orders SET id = 148, createdAt = strftime('%s','now') * 1000 WHERE id = 1")
         db.execSQL("DELETE FROM orders WHERE NOT EXISTS (SELECT 1 FROM guests)")
+    }
+}
+
+internal object PaymentStatuses : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE orders ADD COLUMN paymentStatus TEXT NOT NULL DEFAULT 'Unpaid'")
+        db.execSQL("UPDATE orders SET paymentStatus = 'Paid' WHERE payment IS NOT NULL")
     }
 }
