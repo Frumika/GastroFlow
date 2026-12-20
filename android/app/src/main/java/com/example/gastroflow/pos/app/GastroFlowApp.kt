@@ -7,6 +7,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.example.gastroflow.pos.entities.employee.model.Employee
+import com.example.gastroflow.pos.pages.login.model.LoginViewModel
+import com.example.gastroflow.pos.pages.login.ui.LoginRoute
 import com.example.gastroflow.pos.pages.order.model.OrderViewModel
 import com.example.gastroflow.pos.pages.order.ui.OrderRoute
 import com.example.gastroflow.pos.shared.theme.AppTheme
@@ -15,23 +17,27 @@ import com.example.gastroflow.pos.shared.ui.notifier.AppNotifierHost
 import com.example.gastroflow.pos.shared.ui.notifier.AppNotifier
 import com.example.gastroflow.pos.widgets.header.ui.AppHeader
 import com.example.gastroflow.pos.widgets.header.ui.AppSection
-
-private val testEmployee = Employee(
-    name = "Анна",
-    surname = "Котова",
-    role = "Кассир",
-    shiftStartTime = "09:00",
-)
+import com.example.gastroflow.pos.widgets.header.ui.profile.ProfileAction
 
 @Composable
-fun GastroFlowApp(orderViewModel: OrderViewModel) {
+fun GastroFlowApp(loginViewModel: LoginViewModel, orderViewModel: () -> OrderViewModel) {
     AppTheme {
-        AppContent(orderViewModel)
+        LoginRoute(loginViewModel) { employee ->
+            val orders = orderViewModel()
+            AppContent(employee, orders) {
+                orders.resetSessionUi()
+                loginViewModel.signOut()
+            }
+        }
     }
 }
 
 @Composable
-private fun AppContent(orderViewModel: OrderViewModel) {
+private fun AppContent(
+    employee: Employee,
+    orderViewModel: OrderViewModel,
+    onExitShift: () -> Unit,
+) {
     val notifier = remember { AppNotifier() }
     var section by rememberSaveable { mutableStateOf(AppSection.Orders) }
     Scaffold(
@@ -40,8 +46,11 @@ private fun AppContent(orderViewModel: OrderViewModel) {
             AppHeader(
                 section = section,
                 onSelect = { section = it },
-                employee = testEmployee,
-                onProfileAction = { notifier.show("Действия профиля пока недоступны") },
+                employee = employee,
+                onProfileAction = { action ->
+                    if (action == ProfileAction.ExitShift) onExitShift()
+                    else notifier.show("Действия профиля пока недоступны")
+                },
                 modifier = Modifier.windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
                 ),

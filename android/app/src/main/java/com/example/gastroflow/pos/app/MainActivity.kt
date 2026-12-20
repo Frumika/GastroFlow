@@ -10,9 +10,11 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.entities.menu.data.MenuRepository
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
+import com.example.gastroflow.pos.pages.login.model.LoginViewModel
 import com.example.gastroflow.pos.pages.order.model.OrderViewModel
 
 class MainActivity : ComponentActivity() {
+    private val loginViewModel by viewModels<LoginViewModel>()
     private val orderViewModel by viewModels<OrderViewModel> {
         viewModelFactory {
             initializer {
@@ -25,6 +27,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { GastroFlowApp(orderViewModel) }
+        setContent { GastroFlowApp(loginViewModel) { orderViewModel } }
     }
 }

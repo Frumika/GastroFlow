@@ -40,6 +40,12 @@ class OrderViewModel(
         }
     }
 
+    fun resetSessionUi() {
+        state.update {
+            it.copy(search = "", category = HITS, promotedCategories = emptyList(), pendingGuestRemoval = null)
+        }
+    }
+
     fun handle(action: OrderAction) {
         when (action) {
             is OrderAction.Search -> state.update { it.copy(search = action.value) }
