@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -35,9 +34,7 @@ internal fun OrdersScreen(
     onAction: (OrderAction) -> Unit,
 ) {
     val history = filter.history
-    var detail by rememberSaveable { mutableStateOf<Int?>(null) }
     val colors = Theme.color
-    window?.rows?.find { it.number == detail }?.let { OrderDetails(it) { detail = null } }
     BoxWithConstraints(Modifier.fillMaxSize().background(colors.backgroundSecondary)) {
         val width = (maxWidth - 56.dp).coerceAtLeast(970.dp)
         Column(
@@ -76,7 +73,7 @@ internal fun OrdersScreen(
             }
             key(filter) {
                 OrdersTable(window, filter, { onFilter(filter.toggle(it)) }, onMore,
-                    onAction, { detail = it.number }, Modifier.weight(1f))
+                    onAction, { onAction(OrderAction.ShowDetails(it.number)) }, Modifier.weight(1f))
             }
         }
     }

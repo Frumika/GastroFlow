@@ -16,7 +16,7 @@ import com.example.gastroflow.pos.database.tables.OrderRow
 
 @Database(
     entities = [DishRow::class, GuestRow::class, LineRow::class, OrderRow::class],
-    version = 5,
+    version = 6,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -33,7 +33,7 @@ abstract class PosDatabase : RoomDatabase() {
         fun get(context: Context): PosDatabase =
             instance ?: Room.databaseBuilder(
                 context.applicationContext, PosDatabase::class.java, "pos.db"
-            ).addMigrations(MultipleOrders, PaymentStatuses).build().also { instance = it }
+            ).addMigrations(MultipleOrders, PaymentStatuses, PartialPaymentAmount).build().also { instance = it }
     }
 }
 
@@ -60,5 +60,13 @@ internal object PaymentStatuses : Migration(4, 5) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE orders ADD COLUMN paymentStatus TEXT NOT NULL DEFAULT 'Unpaid'")
         db.execSQL("UPDATE orders SET paymentStatus = 'Paid' WHERE payment IS NOT NULL")
+    }
+}
+
+internal object PartialPaymentAmount : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE orders ADD COLUMN partialPaid INTEGER")
+        // В версии 5 частичная оплата была только у демонстрационного заказа № 129.
+        db.execSQL("UPDATE orders SET partialPaid = 24000 WHERE id = 129 AND paymentStatus = 'Partial'")
     }
 }

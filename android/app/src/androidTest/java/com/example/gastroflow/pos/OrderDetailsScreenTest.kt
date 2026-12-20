@@ -1,0 +1,55 @@
+package com.example.gastroflow.pos
+
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.example.gastroflow.pos.entities.order.model.*
+import com.example.gastroflow.pos.pages.order.model.OrderAction
+import com.example.gastroflow.pos.pages.order.ui.details.ActiveOrderDetailsScreen
+import com.example.gastroflow.pos.pages.order.ui.details.HistoryOrderDetailsScreen
+import com.example.gastroflow.pos.shared.theme.AppTheme
+import com.example.gastroflow.pos.shared.ui.notifier.AppNotifierHost
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+class OrderDetailsScreenTest {
+    @get:Rule val compose = createComposeRule()
+    private val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)))), 1)
+
+    @Test
+    fun activeActionsAreHiddenAfterPayment() {
+        var current by mutableStateOf(order)
+        val actions = mutableListOf<OrderAction>()
+        compose.setContent {
+            AppTheme { AppNotifierHost { ActiveOrderDetailsScreen(current) { actions.add(it) } } }
+        }
+        compose.onNodeWithText("Редактировать заказ").performClick()
+        compose.onNodeWithText("К оплате").assertExists()
+        compose.onNodeWithText("На кухню").performClick()
+        compose.onNodeWithText("Разделить счёт").assertIsNotEnabled()
+        compose.onNodeWithText("Отменить заказ").performClick()
+        compose.runOnIdle { current = order.copy(paymentStatus = PaymentStatus.Paid) }
+        compose.onNodeWithText("Редактировать заказ").assertDoesNotExist()
+        compose.onNodeWithText("К оплате").assertDoesNotExist()
+        compose.onNodeWithText("К заказам").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(OrderAction.Resume(order), OrderAction.SendToKitchen,
+                OrderAction.CancelOrder, OrderAction.CloseDetails), actions)
+        }
+    }
+
+    @Test
+    fun historyShowsMethodAndOnlyAllowsGoingBack() {
+        val closed = order.copy(status = OrderStatus.Closed, payment = Payment.Card,
+            paymentStatus = PaymentStatus.Paid, closedAt = System.currentTimeMillis())
+        var returned = false
+        compose.setContent { AppTheme { HistoryOrderDetailsScreen(closed) { returned = true } } }
+        compose.onNodeWithText("Состав заказа").assertExists()
+        compose.onNodeWithText("Картой").assertExists()
+        compose.onNodeWithText("К оплате").assertDoesNotExist()
+        compose.onNodeWithText("Редактировать заказ").assertDoesNotExist()
+        compose.onNodeWithText("В историю").performClick()
+        compose.runOnIdle { assertEquals(true, returned) }
+    }
+}

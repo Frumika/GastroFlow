@@ -27,7 +27,7 @@ import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
 import com.example.gastroflow.pos.pages.order.ui.Choice
 import com.example.gastroflow.pos.pages.order.ui.OrderSearch
-import com.example.gastroflow.pos.pages.order.ui.money
+import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdown
 import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier

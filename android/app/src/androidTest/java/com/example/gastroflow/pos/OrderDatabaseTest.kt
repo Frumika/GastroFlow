@@ -24,6 +24,38 @@ class OrderDatabaseTest {
     private suspend fun OrderRepository.current(id: Int = 148) = requireNotNull(observe(id).first())
 
     @Test
+    fun detailActionsRespectPaymentAndPreparation() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val store = OrderRepository(db)
+            store.initialize()
+            for (id in listOf(144, 139)) {
+                val before = store.current(id)
+                store.editor(id).add("tea", "Чай", 15_000)
+                store.finish(id, cancel = true)
+                assertEquals(before, store.current(id))
+            }
+            store.finish(147, cancel = false)
+            assertEquals(OrderStatus.Cooking, store.current(147).status)
+            store.editor(147).add("tea", "Чай", 15_000)
+            assertEquals(OrderStatus.Cooking, store.current(147).status)
+            store.finish(147, cancel = true)
+            assertEquals(OrderStatus.Cancelled, store.current(147).status)
+            val partial = store.current(129)
+            assertEquals(24_000L, partial.balance)
+            val line = partial.guests.single().lines.single()
+            val removal = runCatching { store.editor(129).remove(line.id) }
+            assertEquals(true, removal.isFailure)
+            assertEquals(partial, store.current(129))
+            store.editor(129).change(line.id, -1)
+            assertEquals(PaymentStatus.Paid, store.current(129).paymentStatus)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun paymentFiltersAreExclusiveAndEmptyCancellationLeavesNoRecord() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()

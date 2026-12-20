@@ -52,7 +52,16 @@ data class Order(
     val payment: Payment? = null,
     val paymentStatus: PaymentStatus = PaymentStatus.Unpaid,
     val closedAt: Long? = null,
+    val partialPaid: Long? = null,
 ) {
+    val canEdit get() = !status.historical && paymentStatus != PaymentStatus.Paid
+    val canSendToKitchen get() = status == OrderStatus.Open || status == OrderStatus.Placed
+    val balance: Long? get() = when {
+        !canEdit -> null
+        paymentStatus == PaymentStatus.Partial -> partialPaid?.let { (total - it).coerceAtLeast(0L) }
+        else -> total
+    }
+
     val canSplit get() = guests.size >= 2 && guests.all { it.lines.isNotEmpty() }
     val guest get() = guests.firstOrNull { it.number == selected }
     val count get() = guests.sumOf { it.count }

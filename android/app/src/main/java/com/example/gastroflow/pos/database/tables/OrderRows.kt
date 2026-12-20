@@ -15,6 +15,7 @@ data class OrderRow(
     @ColumnInfo(defaultValue = "'Open'") val status: String = "Open",
     val payment: String? = null,
     @ColumnInfo(defaultValue = "'Unpaid'") val paymentStatus: String = "Unpaid",
+    val partialPaid: Long? = null,
     val closedAt: Long? = null,
     @ColumnInfo(defaultValue = "0") val takeaway: Boolean = false,
 )

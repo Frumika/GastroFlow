@@ -1,0 +1,39 @@
+package com.example.gastroflow.pos
+
+import com.example.gastroflow.pos.entities.order.model.*
+import com.example.gastroflow.pos.pages.order.ui.details.guestCount
+import org.junit.Assert.*
+import org.junit.Test
+
+class OrderDetailsTest {
+    private val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000, 3)))), 1)
+
+    @Test
+    fun onlyActiveOrdersWithOutstandingPaymentAreEditable() {
+        for (status in OrderStatus.entries) {
+            for (payment in PaymentStatus.entries) {
+                val current = order.copy(status = status, paymentStatus = payment, partialPaid = 10_000)
+                val editable = !status.historical && payment != PaymentStatus.Paid
+                assertEquals(editable, current.canEdit)
+                assertEquals(when {
+                    !editable -> null
+                    payment == PaymentStatus.Partial -> 35_000L
+                    else -> 45_000L
+                }, current.balance)
+            }
+        }
+        assertNull(order.copy(paymentStatus = PaymentStatus.Partial).balance)
+    }
+
+    @Test
+    fun onlyNewAndPlacedOrdersCanBeSentToTheKitchen() {
+        assertEquals(listOf(OrderStatus.Open, OrderStatus.Placed),
+            OrderStatus.entries.filter { order.copy(status = it).canSendToKitchen })
+    }
+
+    @Test
+    fun guestCountUsesRussianPluralForms() {
+        assertEquals(listOf("1 гость", "2 гостя", "5 гостей", "11 гостей", "14 гостей", "21 гость", "22 гостя"),
+            listOf(1, 2, 5, 11, 14, 21, 22).map(::guestCount))
+    }
+}

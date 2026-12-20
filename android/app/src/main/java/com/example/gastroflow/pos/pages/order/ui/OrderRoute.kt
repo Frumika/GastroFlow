@@ -3,12 +3,17 @@ package com.example.gastroflow.pos.pages.order.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gastroflow.pos.entities.order.model.OrderFilter
 import com.example.gastroflow.pos.entities.order.model.OrderWindow
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderViewModel
+import com.example.gastroflow.pos.pages.order.ui.details.ActiveOrderDetailsScreen
+import com.example.gastroflow.pos.pages.order.ui.details.HistoryOrderDetailsScreen
 import com.example.gastroflow.pos.pages.order.ui.list.OrdersScreen
+import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
+import com.example.gastroflow.pos.shared.ui.notifier.NoticeType
 import kotlinx.coroutines.flow.MutableStateFlow
 
 private const val BATCH_SIZE = 24
@@ -16,6 +21,13 @@ private const val BATCH_SIZE = 24
 @Composable
 fun OrderRoute(viewModel: OrderViewModel, employee: String, history: Boolean) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val notifier = LocalNotifier.current
+    LaunchedEffect(state.balanceWarning) {
+        if (state.balanceWarning) {
+            notifier.show("Сумма заказа не может быть меньше уже внесённой оплаты", NoticeType.Warning)
+            viewModel.handle(OrderAction.ClearBalanceWarning)
+        }
+    }
     BackHandler(enabled = state.editing != null) { viewModel.resetSessionUi() }
     if (state.loading || state.error != null || state.editing != null) {
         OrderScreen(state, viewModel::handle)
@@ -23,13 +35,24 @@ fun OrderRoute(viewModel: OrderViewModel, employee: String, history: Boolean) {
         var filter by rememberSaveable { mutableStateOf(OrderFilter(history)) }
         val employees = if (history) viewModel.employees.collectAsStateWithLifecycle(emptyList()).value
             else emptyList()
-        val limit = remember(filter) { MutableStateFlow(BATCH_SIZE) }
+        var requested by rememberSaveable(filter) { mutableIntStateOf(BATCH_SIZE) }
+        val limit = remember(filter) { MutableStateFlow(requested) }
         val source = remember(filter) { viewModel.list(filter, limit) }
         val window by key(filter) { source.collectAsStateWithLifecycle<OrderWindow?>(null) }
-        OrdersScreen(window, filter, employees,
-            onFilter = { filter = it },
-            onMore = { limit.compareAndSet(it, it + BATCH_SIZE) },
-            onCreate = { viewModel.handle(OrderAction.Create(employee)) },
-            onAction = viewModel::handle)
+        val listState = rememberSaveableStateHolder()
+        val detail = window?.rows?.find { it.number == state.details }
+        val close = { viewModel.handle(OrderAction.CloseDetails) }
+        BackHandler(enabled = detail != null, onBack = close)
+        when {
+            detail == null -> listState.SaveableStateProvider("orders") {
+                OrdersScreen(window, filter, employees,
+                    onFilter = { filter = it },
+                    onMore = { if (limit.compareAndSet(it, it + BATCH_SIZE)) requested = it + BATCH_SIZE },
+                    onCreate = { viewModel.handle(OrderAction.Create(employee)) },
+                    onAction = viewModel::handle)
+            }
+            history -> HistoryOrderDetailsScreen(detail, close)
+            else -> ActiveOrderDetailsScreen(detail, viewModel::handle)
+        }
     }
 }

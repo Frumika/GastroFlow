@@ -5,7 +5,7 @@ import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderLine
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
-import com.example.gastroflow.pos.pages.order.ui.money
+import com.example.gastroflow.pos.shared.format.money
 import org.junit.Assert.*
 import org.junit.Test
 

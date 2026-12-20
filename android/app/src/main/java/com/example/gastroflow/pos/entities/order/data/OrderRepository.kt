@@ -51,7 +51,7 @@ class OrderRepository(private val database: PosDatabase) {
             number = row.id, createdAt = row.createdAt, employee = row.employee,
             status = OrderStatus.valueOf(row.status), payment = row.payment?.let(Payment::valueOf),
             paymentStatus = PaymentStatus.valueOf(row.paymentStatus),
-            closedAt = row.closedAt, tableNumber = row.tableNumber,
+            closedAt = row.closedAt, partialPaid = row.partialPaid, tableNumber = row.tableNumber,
             type = if (row.takeaway) OrderType.Takeaway else OrderType.DineIn,
             guests = sorted.map(GuestWithLines::toModel),
             selected = sorted.first { it.guest.selected }.guest.label,
@@ -60,7 +60,10 @@ class OrderRepository(private val database: PosDatabase) {
 
     suspend fun finish(id: Int, cancel: Boolean) = database.withTransaction {
         val row = dao.findOrder(id) ?: return@withTransaction
-        if (row.status != OrderStatus.Open.name) return@withTransaction
+        if (row.closedAt != null || row.paymentStatus == PaymentStatus.Paid.name) return@withTransaction
+        if (!cancel && row.status != OrderStatus.Open.name && row.status != OrderStatus.Placed.name) {
+            return@withTransaction
+        }
         if (!dao.hasItems(id)) {
             if (cancel) discardEmpty(id)
             return@withTransaction
@@ -104,15 +107,36 @@ class OrderRepository(private val database: PosDatabase) {
     }
 }
 
+internal class BelowPaidAmount : IllegalStateException()
+
 class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
     private val dao = database.order()
 
+    // Проверяем сохранённое состояние в той же транзакции, что и изменение.
+    private suspend fun <T> edit(block: suspend () -> T): T? = database.withTransaction {
+        val row = dao.findOrder(orderId) ?: return@withTransaction null
+        if (row.closedAt != null || row.paymentStatus == PaymentStatus.Paid.name) return@withTransaction null
+        val result = block()
+        if (row.paymentStatus == PaymentStatus.Partial.name && row.partialPaid != null) {
+            val total = dao.total(orderId)
+            if (total < row.partialPaid) throw BelowPaidAmount()
+            if (total == row.partialPaid) {
+                dao.updateOrder(requireNotNull(dao.findOrder(orderId)).copy(
+                    paymentStatus = PaymentStatus.Paid.name, partialPaid = null,
+                    status = if (row.status == OrderStatus.Issued.name) OrderStatus.Closed.name else row.status,
+                    closedAt = if (row.status == OrderStatus.Issued.name) System.currentTimeMillis() else null,
+                ))
+            }
+        }
+        result
+    }
+
     // Возвращаем актуальный заказ гостя, если его удаление ещё нужно подтвердить.
-    suspend fun removeGuest(number: Long, confirmed: Guest? = null): Guest? = database.withTransaction {
+    suspend fun removeGuest(number: Long, confirmed: Guest? = null): Guest? = edit {
         val current = dao.currentGuest(orderId)
         val guest = current.toModel()
-        if (guest.number != number) return@withTransaction null
-        if (guest.requiresRemovalConfirmation(confirmed)) return@withTransaction guest
+        if (guest.number != number) return@edit null
+        if (guest.requiresRemovalConfirmation(confirmed)) return@edit guest
 
         // Внешний ключ удаляет строки гостя в той же транзакции.
         dao.deleteGuest(current.guest.number)
@@ -122,13 +146,13 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
         null
     }
 
-    suspend fun selectType(type: OrderType) = dao.setTakeaway(orderId, type == OrderType.Takeaway)
-    suspend fun selectTable(number: Int) = dao.selectTable(orderId, number)
-    suspend fun addGuest() = dao.addGuest(orderId)
-    suspend fun select(number: Long) = dao.select(orderId, number)
-    suspend fun remove(id: String) = dao.remove(orderId, id)
+    suspend fun selectType(type: OrderType) = edit { dao.setTakeaway(orderId, type == OrderType.Takeaway) }
+    suspend fun selectTable(number: Int) = edit { dao.selectTable(orderId, number) }
+    suspend fun addGuest() = edit { dao.addGuest(orderId) }
+    suspend fun select(number: Long) = edit { dao.select(orderId, number) }
+    suspend fun remove(id: String) = edit { dao.remove(orderId, id) }
 
-    suspend fun add(dishId: String, name: String, price: Long) = database.withTransaction {
+    suspend fun add(dishId: String, name: String, price: Long) = edit {
         val guest = dao.selected(orderId)
         val existing = dao.matching(guest, dishId, name, price)
         val line = existing?.toModel()?.changeQuantity(1)
@@ -136,8 +160,8 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
         dao.save(line.toRow(guest))
     }
 
-    suspend fun change(id: String, delta: Int) = database.withTransaction {
-        val row = dao.find(orderId, id) ?: return@withTransaction
+    suspend fun change(id: String, delta: Int) = edit {
+        val row = dao.find(orderId, id) ?: return@edit
         val updated = row.toModel().changeQuantity(delta)
         if (updated == null) dao.remove(orderId, id) else dao.save(updated.toRow(row.guestNumber))
     }

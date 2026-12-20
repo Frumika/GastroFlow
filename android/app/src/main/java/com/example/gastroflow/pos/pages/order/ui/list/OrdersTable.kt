@@ -18,12 +18,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.entities.order.model.*
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.localTime
-import com.example.gastroflow.pos.pages.order.ui.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton
@@ -88,12 +86,7 @@ internal fun OrdersTable(
                                 Cell(order.status.label)
                             }
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                val paymentColor = when (order.paymentStatus) {
-                                    PaymentStatus.Unpaid -> colors.fontAccent
-                                    PaymentStatus.Partial -> colors.fontWarning
-                                    PaymentStatus.Paid -> colors.fontPositive
-                                }
-                                Cell(order.paymentStatus.label, color = paymentColor)
+                                Cell(order.paymentStatus.label, color = paymentColor(order.paymentStatus))
                                 if (order.paymentStatus == PaymentStatus.Paid) {
                                     Icon(painterResource(R.drawable.ic_check), null, tint = colors.fontPositive)
                                 }
@@ -145,19 +138,12 @@ private fun Cell(label: String, modifier: Modifier = Modifier, color: Color = Th
 }
 
 @Composable
-private fun statusColor(status: OrderStatus): Color = with(Theme.color) {
-    when (status) {
-        OrderStatus.Open, OrderStatus.Cooking, OrderStatus.Refund -> fontWarning
-        OrderStatus.Placed -> fontSecondary
-        OrderStatus.Ready, OrderStatus.Closed -> fontPositive
-        OrderStatus.Cancelled -> fontAccent
-        OrderStatus.Issued -> fontDisabled
-    }
-}
-
-@Composable
 private fun Action(order: Order, onAction: (OrderAction) -> Unit) {
     val notifier = LocalNotifier.current
+    if (order.status == OrderStatus.Open && !order.canEdit) {
+        Spacer(Modifier.width(172.dp))
+        return
+    }
     val (label, type) = when (order.status) {
         OrderStatus.Open -> "Продолжить" to ButtonType.Warning
         OrderStatus.Placed -> "На кухню" to ButtonType.Secondary
@@ -173,32 +159,4 @@ private fun Action(order: Order, onAction: (OrderAction) -> Unit) {
             else -> onAction(OrderAction.Advance(order))
         }
     }, Modifier.width(172.dp).padding(start = 16.dp), size = ComponentSize.Small, type = type)
-}
-
-@Composable
-internal fun OrderDetails(order: Order, dismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = dismiss,
-        containerColor = Theme.color.backgroundPrimary,
-        title = { Cell("Заказ № ${order.number} · ${order.location}") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val payment = if (order.status.historical) order.payment?.label ?: "Без оплаты"
-                    else order.paymentStatus.label
-                Cell("${order.status.label} · $payment")
-                for (guest in order.guests.filter { it.count > 0 }) {
-                    Text("Гость ${guest.number}", style = Theme.typography.labelSmall.copy(fontSize = 14.sp),
-                        color = Theme.color.fontDisabled)
-                    for (line in guest.lines) {
-                        Row {
-                            Cell("${line.name} × ${line.quantity}", Modifier.weight(1f))
-                            Cell(line.total.money())
-                        }
-                    }
-                }
-                Cell("Итого · ${order.amount}")
-            }
-        },
-        confirmButton = { AppButton("Закрыть", dismiss, size = ComponentSize.Small) },
-    )
 }

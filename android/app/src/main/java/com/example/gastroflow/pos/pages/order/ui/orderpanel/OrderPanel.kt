@@ -22,7 +22,7 @@ import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderLine
 import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.pages.order.model.OrderAction
-import com.example.gastroflow.pos.pages.order.ui.money
+import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton
@@ -206,7 +206,7 @@ private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
                 style = Theme.typography.labelLarge.copy(fontSize = 30.sp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppButton("На кухню", { onAction(OrderAction.SendToKitchen) },
+            if (order.canSendToKitchen) AppButton("На кухню", { onAction(OrderAction.SendToKitchen) },
                 Modifier.weight(0.44f).heightIn(min = 64.dp), enabled = order.count > 0,
                 size = ComponentSize.Small, type = ButtonType.Secondary)
             AppButton("Оплатить", { notifier.show("Оплата пока в разработке") },

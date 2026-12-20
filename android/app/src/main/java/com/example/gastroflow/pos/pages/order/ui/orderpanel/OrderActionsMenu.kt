@@ -17,7 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdownStyle
-import com.example.gastroflow.pos.pages.order.ui.money
+import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton

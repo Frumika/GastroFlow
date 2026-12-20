@@ -1,7 +1,10 @@
 package com.example.gastroflow.pos.pages.order.ui.list
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.entities.order.model.*
-import com.example.gastroflow.pos.pages.order.ui.money
+import com.example.gastroflow.pos.shared.format.money
 
 internal val OrderStatus.label get() = when (this) {
     OrderStatus.Open -> "Открыт"
@@ -43,4 +46,24 @@ internal val Order.amount get() = when (status) {
     OrderStatus.Cancelled -> 0L.money()
     OrderStatus.Refund -> "−" + total.money()
     else -> total.money()
+}
+
+@Composable
+internal fun statusColor(status: OrderStatus): Color = with(Theme.color) {
+    when (status) {
+        OrderStatus.Open, OrderStatus.Cooking, OrderStatus.Refund -> fontWarning
+        OrderStatus.Placed -> fontSecondary
+        OrderStatus.Ready, OrderStatus.Closed -> fontPositive
+        OrderStatus.Cancelled -> fontAccent
+        OrderStatus.Issued -> fontDisabled
+    }
+}
+
+@Composable
+internal fun paymentColor(status: PaymentStatus): Color = with(Theme.color) {
+    when (status) {
+        PaymentStatus.Unpaid -> fontAccent
+        PaymentStatus.Partial -> fontWarning
+        PaymentStatus.Paid -> fontPositive
+    }
 }

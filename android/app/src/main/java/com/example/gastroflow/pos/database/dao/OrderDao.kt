@@ -35,6 +35,10 @@ abstract class OrderDao {
     @Query("SELECT EXISTS(SELECT 1 FROM guests JOIN order_lines ON guestNumber = number WHERE orderId = :id)")
     abstract suspend fun hasItems(id: Int): Boolean
 
+    @Query("""SELECT COALESCE(SUM(unitPrice * quantity), 0) FROM guests
+        JOIN order_lines ON guestNumber = number WHERE orderId = :id""")
+    abstract suspend fun total(id: Int): Long
+
     @Query("SELECT * FROM orders WHERE id = :id")
     abstract suspend fun findOrder(id: Int): OrderRow?
 
@@ -53,7 +57,7 @@ abstract class OrderDao {
     @Query("UPDATE orders SET tableNumber = :number WHERE id = :id AND takeaway = 0")
     abstract suspend fun selectTable(id: Int, number: Int)
 
-    @Query("""SELECT id FROM orders WHERE status = 'Open' AND NOT EXISTS
+    @Query("""SELECT id FROM orders WHERE closedAt IS NULL AND paymentStatus = 'Unpaid' AND NOT EXISTS
         (SELECT 1 FROM guests JOIN order_lines ON guestNumber = number WHERE orderId = orders.id)""")
     abstract suspend fun emptyOrders(): List<Int>
 

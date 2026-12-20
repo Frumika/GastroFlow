@@ -48,7 +48,7 @@ internal suspend fun seedPartialOrder(dao: OrderDao) {
         id = 129, tableNumber = 4, employee = "Анна Котова",
         createdAt = System.currentTimeMillis() - 3_600_000L,
         status = OrderStatus.Cooking.name, payment = Payment.Card.name,
-        paymentStatus = PaymentStatus.Partial.name,
+        paymentStatus = PaymentStatus.Partial.name, partialPaid = 24_000,
     ))
     val guest = dao.insertGuest(GuestRow(orderId = 129))
     dao.save(LineRow(guest, "coffee-129", "cappuccino", "Капучино", 24_000, 2))

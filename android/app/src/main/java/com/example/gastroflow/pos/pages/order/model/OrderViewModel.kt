@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gastroflow.pos.entities.menu.data.MenuRepository
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
+import com.example.gastroflow.pos.entities.order.data.BelowPaidAmount
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderFilter
@@ -50,6 +51,8 @@ class OrderViewModel(
                 .collect { (dishes, order) ->
                     state.update {
                         if (it.editing != order?.number) it
+                        else if (order != null && !order.canEdit) it.copy(editing = null, loading = false,
+                            pendingGuestRemoval = null, search = "", category = HITS)
                         else it.copy(dishes = dishes, order = order ?: Order(emptyList(), 1), loading = false)
                     }
                 }
@@ -61,7 +64,7 @@ class OrderViewModel(
     fun resetSessionUi() {
         creating?.cancel()
         state.update {
-            it.copy(editing = null, loading = it.loading && it.editing == null, search = "",
+            it.copy(editing = null, details = null, loading = it.loading && it.editing == null, search = "",
                 category = HITS, promotedCategories = emptyList(), pendingGuestRemoval = null)
         }
     }
@@ -75,16 +78,25 @@ class OrderViewModel(
                     state.update { it.copy(editing = id, loading = true) }
                 }
             }
-            is OrderAction.Resume -> state.update { it.copy(editing = action.order.number, loading = true) }
+            OrderAction.ClearBalanceWarning -> state.update { it.copy(balanceWarning = false) }
+            is OrderAction.ShowDetails -> state.update { it.copy(details = action.number) }
+            OrderAction.CloseDetails -> state.update { it.copy(details = null) }
+            is OrderAction.Resume -> if (action.order.canEdit) {
+                state.update { it.copy(editing = action.order.number, details = null, loading = true) }
+            }
             OrderAction.CancelOrder, OrderAction.SendToKitchen -> {
-                val id = state.value.editing ?: return
-                state.update { it.copy(loading = true) }
+                val id = state.value.editing ?: state.value.details ?: return
+                if (state.value.editing != null) state.update { it.copy(loading = true) }
                 write {
                     orders.finish(id, cancel = action == OrderAction.CancelOrder)
                     if (state.value.editing == id) resetSessionUi()
+                    else state.update { if (it.details == id) it.copy(details = null) else it }
                 }
             }
-            is OrderAction.Advance -> write { orders.advance(action.order) }
+            is OrderAction.Advance -> write {
+                orders.advance(action.order)
+                state.update { if (it.details == action.order.number) it.copy(details = null) else it }
+            }
             is OrderAction.Search -> state.update { it.copy(search = action.value) }
             is OrderAction.Category -> state.update { it.selectCategory(action.value, action.fromOverflow) }
             is OrderAction.SelectType -> write { editor?.selectType(action.type) }
@@ -124,6 +136,8 @@ class OrderViewModel(
             block()
         } catch (e: CancellationException) {
             throw e
+        } catch (_: BelowPaidAmount) {
+            state.update { it.copy(pendingGuestRemoval = null, balanceWarning = true) }
         } catch (e: Exception) {
             Log.e("Order", "Local database operation failed", e)
             state.update { it.copy(loading = false, error = "Не удалось обновить заказ") }
