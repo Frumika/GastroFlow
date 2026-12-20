@@ -88,9 +88,13 @@ internal fun OrdersTable(
                                 Cell(order.status.label)
                             }
                             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                                val paid = order.paymentStatus == PaymentStatus.Paid
-                                Cell(order.paymentStatus.label, color = if (paid) colors.fontPositive else colors.fontWarning)
-                                if (paid) {
+                                val paymentColor = when (order.paymentStatus) {
+                                    PaymentStatus.Unpaid -> colors.fontAccent
+                                    PaymentStatus.Partial -> colors.fontWarning
+                                    PaymentStatus.Paid -> colors.fontPositive
+                                }
+                                Cell(order.paymentStatus.label, color = paymentColor)
+                                if (order.paymentStatus == PaymentStatus.Paid) {
                                     Icon(painterResource(R.drawable.ic_check), null, tint = colors.fontPositive)
                                 }
                             }

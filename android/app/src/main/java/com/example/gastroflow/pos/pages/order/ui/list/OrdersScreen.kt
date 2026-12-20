@@ -52,8 +52,7 @@ internal fun OrdersScreen(
                 if (!history) AppButton("+  Новый заказ", onCreate)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Filter("Все статусы", OrderStatus.entries.filter { it.historical == history }, filter.status,
-                    { it.group }, Modifier.weight(1f)) { onFilter(filter.copy(status = it)) }
+                if (!history) StatusFilter(filter, onFilter)
                 Filter("Тип заказа", OrderType.entries, filter.type, { it.label }, Modifier.weight(.9f)) {
                     onFilter(filter.copy(type = it))
                 }
@@ -64,6 +63,7 @@ internal fun OrdersScreen(
                     Filter("Способ оплаты", Payment.entries, filter.method, { it.label }, Modifier.weight(1.15f)) {
                         onFilter(filter.copy(method = it))
                     }
+                    StatusFilter(filter, onFilter)
                 } else {
                     Filter("Статус оплаты", PaymentStatus.entries, filter.paymentStatus,
                         { it.label }, Modifier.width(224.dp)) {
@@ -80,6 +80,12 @@ internal fun OrdersScreen(
             }
         }
     }
+}
+
+@Composable
+private fun RowScope.StatusFilter(filter: OrderFilter, onFilter: (OrderFilter) -> Unit) {
+    Filter("Все статусы", OrderStatus.entries.filter { it.historical == filter.history }, filter.status,
+        { it.group }, Modifier.weight(1f)) { onFilter(filter.copy(status = it)) }
 }
 
 @Composable
