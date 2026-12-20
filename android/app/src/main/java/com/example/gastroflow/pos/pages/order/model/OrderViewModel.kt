@@ -42,7 +42,8 @@ class OrderViewModel(
     fun handle(action: OrderAction) {
         when (action) {
             is OrderAction.Search -> state.update { it.copy(search = action.value) }
-            is OrderAction.Category -> state.update { it.copy(category = action.value) }
+            is OrderAction.Category -> state.update { it.selectCategory(action.value, action.fromOverflow) }
+            is OrderAction.SelectTable -> write { orders.selectTable(action.number) }
             is OrderAction.SelectGuest -> write { orders.select(action.number) }
             OrderAction.AddGuest -> write { orders.addGuest() }
             is OrderAction.Add -> write {

@@ -56,4 +56,27 @@ class OrderScreenTest {
             }
         }
     }
+
+    @Test
+    fun tableListScrollsWithoutMovingFloorPlanAndGuestMenuShowsTotals() {
+        val line = OrderLine("1", "fries", "Фри", 19_000, quantity = 2)
+        val state = OrderUiState(
+            order = Order(listOf(Guest(1, listOf(line)), Guest(2, emptyList())), 1),
+            loading = false,
+        )
+        val actions = mutableListOf<OrderAction>()
+        compose.setContent { AppTheme { AppNotifierHost { OrderScreen(state) { actions.add(it) } } } }
+        compose.onNodeWithText("В зале · Стол 5").performClick()
+        val footer = compose.onNodeWithText("Схема зала").assertIsDisplayed()
+        val before = footer.getUnclippedBoundsInRoot()
+        val last = compose.onNodeWithText("Стол 20")
+        last.performScrollTo().assertIsDisplayed()
+        assertEquals(before, footer.assertIsDisplayed().getUnclippedBoundsInRoot())
+        last.performClick()
+        compose.onNodeWithText("Гость 1 · 1 поз. · 380 ₽").performClick()
+        compose.onNodeWithText("Гость 2 · 0 поз. · 0 ₽").performClick()
+        compose.runOnIdle {
+            assertEquals(listOf(OrderAction.SelectTable(20), OrderAction.SelectGuest(2)), actions)
+        }
+    }
 }

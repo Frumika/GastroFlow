@@ -49,9 +49,12 @@ class AppNotifier {
 val LocalNotifier = staticCompositionLocalOf<AppNotifier> { error("AppNotifierHost is missing") }
 
 @Composable
-fun AppNotifierHost(content: @Composable () -> Unit) {
-    val notifier = remember { AppNotifier() }
-    Box(Modifier.fillMaxSize()) {
+fun AppNotifierHost(
+    modifier: Modifier = Modifier,
+    notifier: AppNotifier = remember { AppNotifier() },
+    content: @Composable () -> Unit,
+) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CompositionLocalProvider(LocalNotifier provides notifier, content = content)
         val current = notifier.current
         val accessibility = LocalAccessibilityManager.current
@@ -71,7 +74,7 @@ fun AppNotifierHost(content: @Composable () -> Unit) {
         }
         AnimatedContent(
             targetState = current,
-            modifier = Modifier.align(Alignment.Center).safeDrawingPadding().imePadding(),
+            modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding(),
             transitionSpec = { fadeIn() togetherWith fadeOut() },
             contentAlignment = Alignment.Center,
             label = "App notice",
@@ -86,7 +89,7 @@ private fun NoticeCard(notice: Notice, dismiss: () -> Unit) {
     val colors = Theme.color
     val (accent, iconBackground) = AppNotifierStyle.colors(notice.type)
     Surface(
-        modifier = Modifier.padding(24.dp).widthIn(max = 440.dp)
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp).widthIn(max = 440.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         shape = RoundedCornerShape(18.dp),
         color = colors.backgroundPrimary,

@@ -4,23 +4,26 @@ import androidx.room.withTransaction
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
+import com.example.gastroflow.pos.database.tables.OrderDraftRow
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderLine
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import java.util.UUID
 
 class OrderRepository(private val database: PosDatabase) {
     private val dao = database.order()
 
-    val order = dao.observe().map { data ->
+    val order = combine(dao.observe(), dao.observeDraft()) { data, draft ->
         Order(
+            tableNumber = draft?.tableNumber ?: 5,
             guests = data.map { Guest(it.guest.number, it.rows.map(LineRow::toModel)) },
             selected = data.firstOrNull { it.guest.selected }?.guest?.number ?: 1L,
         )
     }
 
     suspend fun initialize() = dao.insertGuest(GuestRow(number = 1))
+    suspend fun selectTable(number: Int) = dao.saveDraft(OrderDraftRow(tableNumber = number))
     suspend fun addGuest() = dao.addGuest()
     suspend fun select(number: Long) = dao.select(number)
     suspend fun remove(id: String) = dao.remove(id)

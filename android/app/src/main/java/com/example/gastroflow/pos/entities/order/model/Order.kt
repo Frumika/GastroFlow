@@ -24,7 +24,11 @@ data class Guest(val number: Long, val lines: List<OrderLine>) {
     val total get() = lines.sumOf { it.total }
 }
 
-data class Order(val guests: List<Guest>, val selected: Long) {
+data class Order(
+    val guests: List<Guest>,
+    val selected: Long,
+    val tableNumber: Int = 5,
+) {
     val guest get() = guests.firstOrNull { it.number == selected }
     val count get() = guests.sumOf { it.count }
     val total get() = guests.sumOf { it.total }

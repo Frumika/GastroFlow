@@ -1,6 +1,7 @@
 package com.example.gastroflow.pos.database
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -9,8 +10,13 @@ import com.example.gastroflow.pos.database.dao.MenuDao
 import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
 import com.example.gastroflow.pos.database.dao.OrderDao
+import com.example.gastroflow.pos.database.tables.OrderDraftRow
 
-@Database(entities = [DishRow::class, GuestRow::class, LineRow::class], version = 1)
+@Database(
+    entities = [DishRow::class, GuestRow::class, LineRow::class, OrderDraftRow::class],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class PosDatabase : RoomDatabase() {
     abstract fun menu(): MenuDao
     abstract fun order(): OrderDao

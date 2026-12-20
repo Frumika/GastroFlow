@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.pages.order.model.OrderAction
@@ -31,8 +32,12 @@ fun OrderScreen(state: OrderUiState, onAction: (OrderAction) -> Unit) {
             state.loading -> CircularProgressIndicator(color = Theme.color.graphicPrimary)
             else -> {
                 val panelWidth = (maxWidth * 0.3625f).coerceIn(380.dp, 560.dp)
-                Row(Modifier.fillMaxSize()) {
-                    OrderPanel(state.order, onAction, Modifier.width(panelWidth))
+                Row(Modifier.fillMaxSize().background(Theme.color.backgroundSecondary)) {
+                    OrderPanel(
+                        state.order, onAction,
+                        Modifier.width(panelWidth).padding(top = 8.dp)
+                            .clip(RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp)),
+                    )
                     MenuPanel(state, onAction, Modifier.weight(1f))
                 }
             }
@@ -46,7 +51,6 @@ internal fun Choice(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onWhite: Boolean = false,
 ) {
     val colors = Theme.color
     val interaction = remember { MutableInteractionSource() }
@@ -54,7 +58,6 @@ internal fun Choice(
     val background = when {
         selected -> colors.fontTertiary
         pressed -> colors.graphicQuadrupleActive
-        onWhite -> colors.graphicQuadruple
         else -> colors.backgroundPrimary
     }
     Box(

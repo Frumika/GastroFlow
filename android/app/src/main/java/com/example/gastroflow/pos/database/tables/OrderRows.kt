@@ -5,6 +5,12 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+@Entity(tableName = "order_draft")
+data class OrderDraftRow(
+    @PrimaryKey val id: Int = 1,
+    val tableNumber: Int,
+)
+
 @Entity(tableName = "guests")
 data class GuestRow(
     @PrimaryKey(autoGenerate = true) val number: Long = 0,

@@ -55,4 +55,26 @@ class OrderTest {
         assertTrue(state.copy(category = "Закуски").visibleDishes.isEmpty())
         assertTrue(state.copy(search = "латте").visibleDishes.isEmpty())
     }
+
+    @Test
+    fun overflowSelectionMovesToFrontAndDisplacesLastVisibleCategory() {
+        val salad = Dish("caesar", "Цезарь", 38_000, "Салаты", true)
+        val state = OrderUiState(dishes = listOf(salad))
+        val selected = state.selectCategory("Салаты", fromOverflow = true)
+        assertEquals(listOf("Салаты", "Хиты", "Бургеры", "Закуски", "Напитки"), selected.categories.take(5))
+        assertEquals(listOf("Десерты", "Все"), selected.categories.drop(5))
+        assertEquals(listOf(salad), selected.visibleDishes)
+        val regular = selected.selectCategory("Хиты", fromOverflow = false)
+        assertEquals(selected.categories, regular.categories)
+        assertEquals("Хиты", regular.category)
+    }
+
+    @Test
+    fun repeatedlyPromotingCategoriesKeepsEveryCategoryExactlyOnce() {
+        val state = OrderUiState()
+        val reordered = listOf("Все", "Десерты", "Напитки", "Закуски", "Бургеры", "Хиты", "Все")
+            .fold(state) { current, value -> current.selectCategory(value, fromOverflow = true) }
+        assertEquals("Все", reordered.categories.first())
+        assertEquals(state.categories.sorted(), reordered.categories.sorted())
+    }
 }

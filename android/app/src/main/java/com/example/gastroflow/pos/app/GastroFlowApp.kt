@@ -5,7 +5,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.example.gastroflow.pos.entities.employee.model.Employee
 import com.example.gastroflow.pos.pages.order.model.OrderViewModel
@@ -13,7 +12,7 @@ import com.example.gastroflow.pos.pages.order.ui.OrderRoute
 import com.example.gastroflow.pos.shared.theme.AppTheme
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.notifier.AppNotifierHost
-import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
+import com.example.gastroflow.pos.shared.ui.notifier.AppNotifier
 import com.example.gastroflow.pos.widgets.header.ui.AppHeader
 import com.example.gastroflow.pos.widgets.header.ui.AppSection
 
@@ -27,13 +26,13 @@ private val testEmployee = Employee(
 @Composable
 fun GastroFlowApp(orderViewModel: OrderViewModel) {
     AppTheme {
-        AppNotifierHost { AppContent(orderViewModel) }
+        AppContent(orderViewModel)
     }
 }
 
 @Composable
 private fun AppContent(orderViewModel: OrderViewModel) {
-    val notifier = LocalNotifier.current
+    val notifier = remember { AppNotifier() }
     var section by rememberSaveable { mutableStateOf(AppSection.Orders) }
     Scaffold(
         containerColor = Theme.color.backgroundPrimary,
@@ -49,9 +48,9 @@ private fun AppContent(orderViewModel: OrderViewModel) {
             )
         },
     ) { padding ->
-        Box(
-            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
-            contentAlignment = Alignment.Center,
+        AppNotifierHost(
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            notifier = notifier,
         ) {
             if (section == AppSection.Orders) {
                 OrderRoute(orderViewModel)

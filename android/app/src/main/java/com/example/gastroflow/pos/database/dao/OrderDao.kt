@@ -3,6 +3,7 @@ package com.example.gastroflow.pos.database.dao
 import androidx.room.*
 import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
+import com.example.gastroflow.pos.database.tables.OrderDraftRow
 import kotlinx.coroutines.flow.Flow
 
 data class GuestWithLines(
@@ -13,6 +14,12 @@ data class GuestWithLines(
 
 @Dao
 abstract class OrderDao {
+    @Query("SELECT * FROM order_draft WHERE id = 1")
+    abstract fun observeDraft(): Flow<OrderDraftRow?>
+
+    @Upsert
+    abstract suspend fun saveDraft(draft: OrderDraftRow)
+
     @Transaction
     @Query("SELECT * FROM guests ORDER BY number")
     abstract fun observe(): Flow<List<GuestWithLines>>

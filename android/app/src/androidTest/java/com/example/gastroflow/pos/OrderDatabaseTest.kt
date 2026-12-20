@@ -30,6 +30,7 @@ class OrderDatabaseTest {
                 repeat(2) { repository.add("coffee", "Кофе", 24_000) }
                 repository.add("coffee", "Кофе", 25_000)
                 repository.addGuest()
+                repository.selectTable(17)
                 repository.add("coffee", "Кофе", 24_000)
             }
             withDatabase { db ->
@@ -37,6 +38,7 @@ class OrderDatabaseTest {
                 repository.initialize()
                 val order = repository.order.first()
                 assertEquals(2L, order.selected)
+                assertEquals(17, order.tableNumber)
                 assertEquals(97_000L, order.total)
                 assertEquals(2, order.guests.first().lines.size)
                 val line = requireNotNull(order.guest).lines.single()

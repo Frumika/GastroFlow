@@ -1,18 +1,20 @@
 package com.example.gastroflow.pos.pages.order.ui.menupanel
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -21,16 +23,16 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.entities.menu.model.Dish
-import com.example.gastroflow.pos.pages.order.model.ALL
-import com.example.gastroflow.pos.pages.order.model.HITS
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
 import com.example.gastroflow.pos.pages.order.ui.Choice
+import com.example.gastroflow.pos.pages.order.ui.OrderDropdown
 import com.example.gastroflow.pos.pages.order.ui.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
@@ -52,7 +54,7 @@ internal fun MenuPanel(state: OrderUiState, onAction: (OrderAction) -> Unit, mod
                 Modifier.fillMaxWidth(0.68f).wrapContentWidth(Alignment.End).width(400.dp))
         }
         Spacer(Modifier.height(14.dp))
-        Categories(state) { onAction(OrderAction.Category(it)) }
+        Categories(state, onAction)
         Spacer(Modifier.height(18.dp))
         if (state.visibleDishes.isEmpty()) {
             Text("Ничего не найдено", style = Theme.typography.labelMedium, color = colors.fontDisabled)
@@ -76,31 +78,49 @@ internal fun MenuPanel(state: OrderUiState, onAction: (OrderAction) -> Unit, mod
 @Composable
 private fun Search(value: String, onChange: (String) -> Unit, modifier: Modifier) {
     val colors = Theme.color
+    val requester = remember { FocusRequester() }
+    val textStyle = Theme.typography.labelSmall.copy(fontWeight = FontWeight.Normal)
+    var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(12.dp)
     BasicTextField(
         value = value,
         onValueChange = onChange,
         singleLine = true,
         cursorBrush = SolidColor(colors.graphicPrimary),
-        textStyle = Theme.typography.labelSmall.copy(color = colors.fontTertiary),
+        textStyle = textStyle.copy(color = colors.fontTertiary),
         modifier = modifier.semantics { contentDescription = "Поиск по названию" }
+            .focusRequester(requester)
+            .onFocusChanged { focused = it.isFocused }
             .heightIn(min = 52.dp).background(colors.backgroundPrimary, shape)
-            .border(1.dp, colors.fontDisabled.copy(alpha = 0.5f), shape)
-            .padding(horizontal = 14.dp),
+            .border(
+                width = if (focused) 2.dp else 1.dp,
+                color = if (focused) colors.graphicPrimary else colors.fontDisabled.copy(alpha = 0.55f),
+                shape = shape,
+            )
+            .padding(start = 14.dp),
     ) { input ->
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MenuIcon(android.R.drawable.ic_menu_search)
+            Icon(painterResource(R.drawable.ic_search), contentDescription = null, tint = colors.iconPrimary)
             Spacer(Modifier.width(12.dp))
             Box(Modifier.weight(1f)) {
                 if (value.isEmpty()) {
-                    Text("Например, капучино", color = colors.fontDisabled, style = Theme.typography.labelSmall)
+                    Text("Например, капучино", color = colors.fontDisabled, style = textStyle)
                 }
                 input()
             }
             if (value.isNotEmpty()) {
-                Box(Modifier.size(48.dp).clickable(onClickLabel = "Очистить поиск") { onChange("") },
-                    contentAlignment = Alignment.Center) {
-                    Text("×", color = colors.iconPrimary, style = Theme.typography.labelLarge)
+                Box(
+                    Modifier.size(48.dp).clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        onChange("")
+                        requester.requestFocus()
+                    },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(painterResource(R.drawable.ic_clear), contentDescription = "Очистить поиск",
+                        tint = colors.fontDisabled)
                 }
             }
         }
@@ -108,28 +128,25 @@ private fun Search(value: String, onChange: (String) -> Unit, modifier: Modifier
 }
 
 @Composable
-private fun Categories(state: OrderUiState, select: (String) -> Unit) {
-    val main = listOf(HITS, "Бургеры", "Закуски", "Напитки", "Десерты")
-    val extra = listOf(ALL) + (state.dishes.map { it.category }.distinct() - main.toSet())
-    var expanded by remember { mutableStateOf(false) }
+private fun Categories(state: OrderUiState, onAction: (OrderAction) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val width = ((maxWidth - 50.dp) / 6).coerceAtLeast(108.dp)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            main.forEach {
-                Choice(it, it == state.category, { select(it) }, Modifier.width(width))
+        val categories = state.categories
+        val slots = ((maxWidth + 10.dp) / 118.dp).toInt().coerceIn(2, 6) - 1
+        val shown = categories.take(slots)
+        val extra = categories.drop(slots)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            shown.forEach { title ->
+                Choice(title, title == state.category,
+                    { onAction(OrderAction.Category(title)) }, Modifier.weight(1f))
             }
-            Box {
-                val selected = state.category in extra
-                Choice(if (selected) state.category else "Ещё  ˅", selected, { expanded = true }, Modifier.width(width))
-                DropdownMenu(expanded, { expanded = false }, containerColor = Theme.color.backgroundPrimary) {
-                    extra.forEach { title ->
-                        DropdownMenuItem(
-                            text = { Text(title, style = Theme.typography.labelSmall, color = Theme.color.fontTertiary) },
-                            onClick = { expanded = false; select(title) },
-                        )
-                    }
-                }
-            }
+            OrderDropdown(
+                label = "Ещё",
+                items = extra,
+                selectedIndex = extra.indexOf(state.category),
+                onSelect = { onAction(OrderAction.Category(extra[it], fromOverflow = true)) },
+                modifier = Modifier.weight(1f),
+                onWhite = false,
+            )
         }
     }
 }
