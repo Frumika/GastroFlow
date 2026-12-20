@@ -31,13 +31,35 @@ enum class OrderType { DineIn, Takeaway }
 
 const val DEFAULT_TABLE = 5
 
+enum class OrderStatus {
+    Open, Placed, Cooking, Ready, Issued, Closed, Cancelled, Refund;
+
+    val historical get() = this == Closed || this == Cancelled || this == Refund
+}
+
+enum class Payment { Card, Cash, Mixed }
+
 data class Order(
     val guests: List<Guest>,
     val selected: Long,
     val tableNumber: Int = DEFAULT_TABLE,
     val type: OrderType = OrderType.DineIn,
+    val number: Int = 148,
+    val createdAt: Long = 0,
+    val employee: String = "",
+    val status: OrderStatus = OrderStatus.Open,
+    val payment: Payment? = null,
+    val closedAt: Long? = null,
 ) {
     val guest get() = guests.firstOrNull { it.number == selected }
     val count get() = guests.sumOf { it.count }
     val total get() = guests.sumOf { it.total }
 }
+
+val Order.nextStatus: OrderStatus?
+    get() = when (status) {
+        OrderStatus.Placed -> OrderStatus.Cooking
+        OrderStatus.Cooking -> OrderStatus.Ready
+        OrderStatus.Ready -> if (payment != null) OrderStatus.Closed else OrderStatus.Issued
+        else -> null
+    }

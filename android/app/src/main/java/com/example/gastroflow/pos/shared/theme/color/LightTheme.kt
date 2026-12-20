@@ -20,6 +20,7 @@ val LightTheme = AppColor(
     graphicQuadrupleActive = White300,
 
     graphicWarning = Yellow100,
+    graphicWarningActive = Yellow200,
 
     graphicPositive = Green100,
     graphicPositiveActive = Green200,

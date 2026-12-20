@@ -38,7 +38,7 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
     Column(modifier.fillMaxHeight().background(colors.backgroundPrimary)) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Text(
-                "Заказ № 148", Modifier.padding(top = 16.dp, bottom = 12.dp),
+                "Заказ № ${order.number}", Modifier.padding(top = 16.dp, bottom = 12.dp),
                 color = colors.fontTertiary, style = Theme.typography.labelLarge.copy(fontSize = 26.sp),
             )
             OrderSelectors(order, onAction)

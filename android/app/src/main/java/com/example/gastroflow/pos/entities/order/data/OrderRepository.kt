@@ -3,55 +3,92 @@ package com.example.gastroflow.pos.entities.order.data
 import androidx.room.withTransaction
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.database.dao.GuestWithLines
-import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
-import com.example.gastroflow.pos.database.tables.OrderDraftRow
+import com.example.gastroflow.pos.database.tables.OrderRow
 import com.example.gastroflow.pos.entities.order.model.DEFAULT_TABLE
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderLine
 import com.example.gastroflow.pos.entities.order.model.OrderType
-import kotlinx.coroutines.flow.combine
+import com.example.gastroflow.pos.entities.order.model.OrderStatus
+import com.example.gastroflow.pos.entities.order.model.nextStatus
+import com.example.gastroflow.pos.entities.order.model.Payment
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 class OrderRepository(private val database: PosDatabase) {
     private val dao = database.order()
 
-    val order = combine(dao.observe(), dao.observeDraft()) { data, draft ->
-        Order(
-            tableNumber = draft?.tableNumber ?: DEFAULT_TABLE,
-            type = if (draft?.takeaway == true) OrderType.Takeaway else OrderType.DineIn,
-            guests = data.map(GuestWithLines::toModel),
-            selected = data.firstOrNull { it.guest.selected }?.guest?.number ?: 1L,
-        )
+    val orders = dao.observe().map { rows ->
+        rows.map { (row, data) ->
+            val guests = data.sortedBy { it.guest.number }
+            Order(
+                number = row.id, createdAt = row.createdAt, employee = row.employee,
+                status = OrderStatus.valueOf(row.status), payment = row.payment?.let(Payment::valueOf),
+                closedAt = row.closedAt, tableNumber = row.tableNumber,
+                type = if (row.takeaway) OrderType.Takeaway else OrderType.DineIn,
+                guests = guests.map(GuestWithLines::toModel),
+                selected = guests.first { it.guest.selected }.guest.label,
+            )
+        }
     }
 
     suspend fun initialize() = database.withTransaction {
-        dao.insertDraft(OrderDraftRow(tableNumber = DEFAULT_TABLE))
-        if (dao.guestNumbers().isEmpty()) dao.insertGuest(GuestRow())
+        if (dao.findOrder(147) == null) {
+            seedExampleOrders(dao)
+        }
     }
+
+    suspend fun create(employee: String): Int = database.withTransaction {
+        val id = (dao.lastNumber() ?: 147) + 1
+        for (empty in dao.emptyOrders()) {
+            dao.clearGuests(empty)
+            dao.deleteOrder(empty)
+        }
+        dao.insertOrder(OrderRow(id, DEFAULT_TABLE, System.currentTimeMillis(), employee))
+        dao.addGuest(id)
+        id
+    }
+
+    fun editor(id: Int) = OrderEditor(database, id)
+
+    suspend fun advance(order: Order) = database.withTransaction {
+        val row = dao.findOrder(order.number) ?: return@withTransaction
+        if (row.status != order.status.name) return@withTransaction
+        val next = order.nextStatus ?: return@withTransaction
+        dao.updateOrder(row.copy(
+            status = next.name,
+            closedAt = if (next.historical) System.currentTimeMillis() else null,
+        ))
+    }
+}
+
+class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
+    private val dao = database.order()
 
     // Возвращаем актуальный заказ гостя, если его удаление ещё нужно подтвердить.
     suspend fun removeGuest(number: Long, confirmed: Guest? = null): Guest? = database.withTransaction {
-        val guest = dao.currentGuest(number)?.toModel() ?: return@withTransaction null
+        val current = dao.currentGuest(orderId)
+        val guest = current.toModel()
+        if (guest.number != number) return@withTransaction null
         if (guest.requiresRemovalConfirmation(confirmed)) return@withTransaction guest
 
         // Внешний ключ удаляет строки гостя в той же транзакции.
-        dao.deleteGuest(number)
-        val remaining = dao.guestNumbers()
+        dao.deleteGuest(current.guest.number)
+        val remaining = dao.guestNumbers(orderId)
         val next = remaining.firstOrNull { it > number } ?: remaining.lastOrNull()
-        if (next == null) dao.insertGuest(GuestRow()) else dao.select(next)
+        if (next == null) dao.addGuest(orderId) else dao.select(orderId, next)
         null
     }
 
-    suspend fun selectType(type: OrderType) = dao.setTakeaway(type == OrderType.Takeaway)
-    suspend fun selectTable(number: Int) = dao.selectTable(number)
-    suspend fun addGuest() = dao.addGuest()
-    suspend fun select(number: Long) = dao.select(number)
-    suspend fun remove(id: String) = dao.remove(id)
+    suspend fun selectType(type: OrderType) = dao.setTakeaway(orderId, type == OrderType.Takeaway)
+    suspend fun selectTable(number: Int) = dao.selectTable(orderId, number)
+    suspend fun addGuest() = dao.addGuest(orderId)
+    suspend fun select(number: Long) = dao.select(orderId, number)
+    suspend fun remove(id: String) = dao.remove(orderId, id)
 
     suspend fun add(dishId: String, name: String, price: Long) = database.withTransaction {
-        val guest = dao.selected()
+        val guest = dao.selected(orderId)
         val existing = dao.matching(guest, dishId, name, price)
         val line = existing?.toModel()?.changeQuantity(1)
             ?: OrderLine(UUID.randomUUID().toString(), dishId, name, price)
@@ -59,13 +96,13 @@ class OrderRepository(private val database: PosDatabase) {
     }
 
     suspend fun change(id: String, delta: Int) = database.withTransaction {
-        val row = dao.find(id) ?: return@withTransaction
+        val row = dao.find(orderId, id) ?: return@withTransaction
         val updated = row.toModel().changeQuantity(delta)
-        if (updated == null) dao.remove(id) else dao.save(updated.toRow(row.guestNumber))
+        if (updated == null) dao.remove(orderId, id) else dao.save(updated.toRow(row.guestNumber))
     }
 }
 
-private fun GuestWithLines.toModel() = Guest(guest.number, rows.map(LineRow::toModel))
+private fun GuestWithLines.toModel() = Guest(guest.label, rows.map(LineRow::toModel))
 
 private fun LineRow.toModel() = OrderLine(id, dishId, name, unitPrice, quantity)
 

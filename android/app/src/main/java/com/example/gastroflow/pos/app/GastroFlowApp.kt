@@ -45,7 +45,10 @@ private fun AppContent(
         topBar = {
             AppHeader(
                 section = section,
-                onSelect = { section = it },
+                onSelect = {
+                    orderViewModel.resetSessionUi()
+                    section = it
+                },
                 employee = employee,
                 onProfileAction = { action ->
                     if (action == ProfileAction.ExitShift) onExitShift()
@@ -61,8 +64,8 @@ private fun AppContent(
             modifier = Modifier.padding(padding).consumeWindowInsets(padding),
             notifier = notifier,
         ) {
-            if (section == AppSection.Orders) {
-                OrderRoute(orderViewModel)
+            if (section == AppSection.Orders || section == AppSection.History) {
+                OrderRoute(orderViewModel, employee.fullName, section == AppSection.History)
             } else {
                 Text(
                     "Раздел «${section.title}» в разработке",

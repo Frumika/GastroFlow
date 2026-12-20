@@ -33,27 +33,39 @@ class OrderViewModel(
         observation = runDatabase {
             menu.seed()
             orders.initialize()
-            combine(menu.dishes, orders.order) { dishes, order -> dishes to order }
-                .collect { (dishes, order) ->
-                    state.update { it.copy(dishes = dishes, order = order, loading = false) }
+            combine(menu.dishes, orders.orders) { dishes, rows -> dishes to rows }
+                .collect { (dishes, rows) ->
+                    state.update { it.copy(dishes = dishes, orders = rows, loading = false) }
                 }
         }
     }
 
+    private var creating: Job? = null
+
     fun resetSessionUi() {
+        creating?.cancel()
         state.update {
-            it.copy(search = "", category = HITS, promotedCategories = emptyList(), pendingGuestRemoval = null)
+            it.copy(editing = null, search = "", category = HITS, promotedCategories = emptyList(), pendingGuestRemoval = null)
         }
     }
 
     fun handle(action: OrderAction) {
+        val editor = state.value.editing?.let(orders::editor)
         when (action) {
+            is OrderAction.Create -> if (creating?.isActive != true) {
+                creating = write {
+                    val id = orders.create(action.employee)
+                    state.update { it.copy(editing = id) }
+                }
+            }
+            is OrderAction.Resume -> state.update { it.copy(editing = action.order.number) }
+            is OrderAction.Advance -> write { orders.advance(action.order) }
             is OrderAction.Search -> state.update { it.copy(search = action.value) }
             is OrderAction.Category -> state.update { it.selectCategory(action.value, action.fromOverflow) }
-            is OrderAction.SelectType -> write { orders.selectType(action.type) }
-            is OrderAction.SelectTable -> write { orders.selectTable(action.number) }
-            is OrderAction.SelectGuest -> write { orders.select(action.number) }
-            OrderAction.AddGuest -> write { orders.addGuest() }
+            is OrderAction.SelectType -> write { editor?.selectType(action.type) }
+            is OrderAction.SelectTable -> write { editor?.selectTable(action.number) }
+            is OrderAction.SelectGuest -> write { editor?.select(action.number) }
+            OrderAction.AddGuest -> write { editor?.addGuest() }
             is OrderAction.RemoveGuest -> removeGuest(action.number)
             OrderAction.CancelGuestRemoval -> state.update { it.copy(pendingGuestRemoval = null) }
             OrderAction.ConfirmGuestRemoval -> {
@@ -62,17 +74,20 @@ class OrderViewModel(
                 removeGuest(guest.number, guest)
             }
             is OrderAction.Add -> write {
-                with(action.dish) { orders.add(id, name, price) }
+                with(action.dish) { editor?.add(id, name, price) }
             }
-            is OrderAction.Change -> write { orders.change(action.id, action.delta) }
-            is OrderAction.Remove -> write { orders.remove(action.id) }
+            is OrderAction.Change -> write { editor?.change(action.id, action.delta) }
+            is OrderAction.Remove -> write { editor?.remove(action.id) }
             OrderAction.Retry -> load()
         }
     }
 
-    private fun removeGuest(number: Long, confirmed: Guest? = null) = write {
-        val pending = orders.removeGuest(number, confirmed)
-        state.update { it.copy(pendingGuestRemoval = pending) }
+    private fun removeGuest(number: Long, confirmed: Guest? = null) {
+        val id = state.value.editing ?: return
+        write {
+            val pending = orders.editor(id).removeGuest(number, confirmed)
+            state.update { if (it.editing == id) it.copy(pendingGuestRemoval = pending) else it }
+        }
     }
 
     private fun write(block: suspend () -> Unit) = runDatabase {

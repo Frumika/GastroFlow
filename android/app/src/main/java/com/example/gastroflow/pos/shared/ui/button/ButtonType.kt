@@ -5,4 +5,8 @@ enum class ButtonType {
     Secondary,
 
     Accent,
+    Warning,
+    Positive,
+    Neutral,
+    Surface,
 }

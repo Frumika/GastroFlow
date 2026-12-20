@@ -6,16 +6,23 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "order_draft")
-data class OrderDraftRow(
-    @PrimaryKey val id: Int = 1,
+@Entity(tableName = "orders")
+data class OrderRow(
+    @PrimaryKey val id: Int,
     val tableNumber: Int,
+    @ColumnInfo(defaultValue = "0") val createdAt: Long,
+    @ColumnInfo(defaultValue = "''") val employee: String,
+    @ColumnInfo(defaultValue = "'Open'") val status: String = "Open",
+    val payment: String? = null,
+    val closedAt: Long? = null,
     @ColumnInfo(defaultValue = "0") val takeaway: Boolean = false,
 )
 
-@Entity(tableName = "guests")
+@Entity(tableName = "guests", indices = [Index("orderId")])
 data class GuestRow(
     @PrimaryKey(autoGenerate = true) val number: Long = 0,
+    @ColumnInfo(defaultValue = "148") val orderId: Int,
+    @ColumnInfo(defaultValue = "1") val label: Long = 1,
     val selected: Boolean = true,
 )
 

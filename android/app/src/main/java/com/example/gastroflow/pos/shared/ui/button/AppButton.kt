@@ -3,6 +3,7 @@ package com.example.gastroflow.pos.shared.ui.button
 
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -23,15 +24,17 @@ import com.example.gastroflow.pos.shared.ui.ComponentSize
 
 @Composable
 fun AppButton(
-    text: String,
+    text: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: Painter? = null,
     enabled: Boolean = true,
     size: ComponentSize = ComponentSize.Medium,
-    type: ButtonType = ButtonType.Primary
+    type: ButtonType = ButtonType.Primary,
+    iconDescription: String? = null,
 ) {
 
+    require(text != null || (icon != null && !iconDescription.isNullOrBlank()))
     val interactionSource = remember {
         MutableInteractionSource()
     }
@@ -47,27 +50,27 @@ fun AppButton(
     ) {
         Button(
             onClick = onClick,
-            modifier = modifier.heightIn(min = sizes.minHeight),
+            modifier = if (text == null) modifier.size(sizes.minHeight) else modifier.heightIn(min = sizes.minHeight),
             interactionSource = interactionSource,
             enabled = enabled,
             elevation = null,
             shape = RoundedCornerShape(sizes.cornerRadius),
-            contentPadding = sizes.contentPadding,
+            contentPadding = if (text == null) PaddingValues() else sizes.contentPadding,
             colors = colors
         ) {
             if (icon != null) {
                 Icon(
                     painter = icon,
-                    contentDescription = null,
+                    contentDescription = iconDescription,
                     modifier = Modifier.size(sizes.iconSize)
                 )
 
-                Spacer(
+                if (text != null) Spacer(
                     modifier = Modifier.width(sizes.iconSpacing)
                 )
             }
 
-            Text(
+            if (text != null) Text(
                 text = text,
                 style = sizes.textStyle,
             )

@@ -24,6 +24,7 @@ data class AppColor(
     val graphicQuadrupleActive: Color,
 
     val graphicWarning: Color,
+    val graphicWarningActive: Color,
 
     val graphicPositive: Color,
     val graphicPositiveActive: Color,

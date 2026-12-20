@@ -3,7 +3,7 @@ package com.example.gastroflow.pos.database.dao
 import androidx.room.*
 import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
-import com.example.gastroflow.pos.database.tables.OrderDraftRow
+import com.example.gastroflow.pos.database.tables.OrderRow
 import kotlinx.coroutines.flow.Flow
 
 data class GuestWithLines(
@@ -12,61 +12,84 @@ data class GuestWithLines(
     val rows: List<LineRow>,
 )
 
+data class OrderWithGuests(
+    @Embedded val order: OrderRow,
+    @Relation(parentColumn = "id", entityColumn = "orderId", entity = GuestRow::class)
+    val guests: List<GuestWithLines>,
+)
+
 @Dao
 abstract class OrderDao {
-    @Query("SELECT * FROM order_draft WHERE id = 1")
-    abstract fun observeDraft(): Flow<OrderDraftRow?>
+    @Transaction
+    @Query("SELECT * FROM orders")
+    abstract fun observe(): Flow<List<OrderWithGuests>>
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    abstract suspend fun insertDraft(draft: OrderDraftRow)
+    @Query("SELECT * FROM orders WHERE id = :id")
+    abstract suspend fun findOrder(id: Int): OrderRow?
 
-    @Query("UPDATE order_draft SET takeaway = :takeaway WHERE id = 1")
-    abstract suspend fun setTakeaway(takeaway: Boolean)
+    @Query("SELECT MAX(id) FROM orders")
+    abstract suspend fun lastNumber(): Int?
 
-    @Query("UPDATE order_draft SET tableNumber = :number WHERE id = 1 AND takeaway = 0")
-    abstract suspend fun selectTable(number: Int)
+    @Insert
+    abstract suspend fun insertOrder(row: OrderRow)
+
+    @Update
+    abstract suspend fun updateOrder(row: OrderRow)
+
+    @Query("UPDATE orders SET takeaway = :takeaway WHERE id = :id")
+    abstract suspend fun setTakeaway(id: Int, takeaway: Boolean)
+
+    @Query("UPDATE orders SET tableNumber = :number WHERE id = :id AND takeaway = 0")
+    abstract suspend fun selectTable(id: Int, number: Int)
+
+    @Query("""SELECT id FROM orders WHERE status = 'Open' AND NOT EXISTS
+        (SELECT 1 FROM guests JOIN order_lines ON guestNumber = number WHERE orderId = orders.id)""")
+    abstract suspend fun emptyOrders(): List<Int>
+
+    @Query("DELETE FROM guests WHERE orderId = :id")
+    abstract suspend fun clearGuests(id: Int)
+
+    @Query("DELETE FROM orders WHERE id = :id")
+    abstract suspend fun deleteOrder(id: Int)
+
+    @Insert
+    abstract suspend fun insertGuest(guest: GuestRow): Long
+
+    @Query("SELECT label FROM guests WHERE orderId = :id ORDER BY number")
+    abstract suspend fun guestNumbers(id: Int): List<Long>
 
     @Transaction
-    @Query("SELECT * FROM guests ORDER BY number")
-    abstract fun observe(): Flow<List<GuestWithLines>>
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    abstract suspend fun insertGuest(guest: GuestRow)
-
-    @Query("SELECT number FROM guests ORDER BY number")
-    abstract suspend fun guestNumbers(): List<Long>
-
-    @Transaction
-    @Query("SELECT * FROM guests WHERE number = :number AND selected = 1")
-    abstract suspend fun currentGuest(number: Long): GuestWithLines?
+    @Query("SELECT * FROM guests WHERE orderId = :id AND selected = 1")
+    abstract suspend fun currentGuest(id: Int): GuestWithLines
 
     @Query("DELETE FROM guests WHERE number = :number")
     abstract suspend fun deleteGuest(number: Long)
 
     @Query("""
-        UPDATE guests SET selected = (number = :number)
-        WHERE :number = 0 OR EXISTS (SELECT 1 FROM guests WHERE number = :number)
+        UPDATE guests SET selected = (label = :number)
+        WHERE orderId = :id AND (:number = 0 OR EXISTS
+            (SELECT 1 FROM guests WHERE orderId = :id AND label = :number))
     """)
-    abstract suspend fun select(number: Long)
+    abstract suspend fun select(id: Int, number: Long)
 
     @Transaction
-    open suspend fun addGuest() {
-        select(0)
-        insertGuest(GuestRow())
+    open suspend fun addGuest(id: Int) {
+        select(id, 0)
+        insertGuest(GuestRow(orderId = id, label = (guestNumbers(id).lastOrNull() ?: 0L) + 1))
     }
 
-    @Query("SELECT number FROM guests WHERE selected = 1")
-    abstract suspend fun selected(): Long
+    @Query("SELECT number FROM guests WHERE orderId = :id AND selected = 1")
+    abstract suspend fun selected(id: Int): Long
 
     @Query("SELECT * FROM order_lines WHERE guestNumber = :guest AND dishId = :dish AND unitPrice = :price AND name = :name LIMIT 1")
     abstract suspend fun matching(guest: Long, dish: String, name: String, price: Long): LineRow?
 
-    @Query("SELECT * FROM order_lines WHERE id = :id")
-    abstract suspend fun find(id: String): LineRow?
+    @Query("SELECT * FROM order_lines WHERE id = :id AND guestNumber IN (SELECT number FROM guests WHERE orderId = :orderId)")
+    abstract suspend fun find(orderId: Int, id: String): LineRow?
 
     @Upsert
     abstract suspend fun save(row: LineRow)
 
-    @Query("DELETE FROM order_lines WHERE id = :id")
-    abstract suspend fun remove(id: String)
+    @Query("DELETE FROM order_lines WHERE id = :id AND guestNumber IN (SELECT number FROM guests WHERE orderId = :orderId)")
+    abstract suspend fun remove(orderId: Int, id: String)
 }

@@ -73,6 +73,15 @@ internal object AppButtonStyle {
                     false -> scheme.graphicSecondary
                 } to scheme.fontSecondary
 
+                ButtonType.Warning -> (if (pressed) scheme.graphicWarningActive
+                    else scheme.graphicWarning) to scheme.fontWarning
+                ButtonType.Positive -> (if (pressed) scheme.graphicPositiveActive
+                    else scheme.graphicPositive) to scheme.fontPositive
+                ButtonType.Neutral -> (if (pressed) scheme.graphicQuadrupleActive
+                    else scheme.graphicQuadruple) to scheme.fontDisabled
+                ButtonType.Surface -> (if (pressed) scheme.graphicQuadrupleActive
+                    else scheme.backgroundPrimary) to scheme.fontSecondary
+
                 ButtonType.Accent -> when (pressed) {
                     true -> scheme.graphicAccentActive
                     false -> scheme.graphicAccent
