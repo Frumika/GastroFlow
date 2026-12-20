@@ -1,5 +1,6 @@
 package com.example.gastroflow.pos.database.tables
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -9,6 +10,7 @@ import androidx.room.PrimaryKey
 data class OrderDraftRow(
     @PrimaryKey val id: Int = 1,
     val tableNumber: Int,
+    @ColumnInfo(defaultValue = "0") val takeaway: Boolean = false,
 )
 
 @Entity(tableName = "guests")

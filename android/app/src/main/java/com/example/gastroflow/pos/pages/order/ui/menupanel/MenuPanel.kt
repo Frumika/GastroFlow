@@ -146,6 +146,7 @@ private fun Categories(state: OrderUiState, onAction: (OrderAction) -> Unit) {
                 onSelect = { onAction(OrderAction.Category(extra[it], fromOverflow = true)) },
                 modifier = Modifier.weight(1f),
                 onWhite = false,
+                minMenuWidth = 220.dp,
             )
         }
     }

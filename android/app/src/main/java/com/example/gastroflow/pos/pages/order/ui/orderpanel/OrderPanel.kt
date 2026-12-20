@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderLine
+import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.ui.OrderDropdown
 import com.example.gastroflow.pos.pages.order.ui.OrderDropdownStyle
@@ -36,7 +37,12 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
     val guests = order.guests.map { "Гость ${it.number} · ${it.lines.size} поз. · ${it.total.money()}" }
     Column(modifier.fillMaxHeight().background(colors.backgroundPrimary)) {
         Column(Modifier.padding(horizontal = 24.dp)) {
-            TableSelector(order.tableNumber, onAction)
+            Text(
+                "Заказ № 148", Modifier.padding(top = 16.dp, bottom = 12.dp),
+                color = colors.fontTertiary, style = Theme.typography.labelLarge.copy(fontSize = 26.sp),
+            )
+            OrderSelectors(order, onAction)
+            Spacer(Modifier.height(8.dp))
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -49,14 +55,13 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
                     selectedIndex = selected,
                     onSelect = { onAction(OrderAction.SelectGuest(order.guests[it].number)) },
                     modifier = Modifier.weight(1f),
-                    menuWidth = 320.dp,
                 )
                 AppButton(
                     "+ Гость", { onAction(OrderAction.AddGuest) },
                     Modifier.widthIn(min = 104.dp), size = ComponentSize.Small, type = ButtonType.Secondary,
                 )
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(8.dp))
             HorizontalDivider(color = colors.graphicDisabled)
         }
         key(order.selected) {
@@ -72,6 +77,15 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
                     Line(line, onAction)
                     HorizontalDivider(color = colors.graphicDisabled)
                 }
+                items(order.guests, key = { it.number }) { guest ->
+                    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                        Text(
+                            "Гость ${guest.number} · ${guest.count} шт.", Modifier.weight(1f),
+                            color = colors.fontDisabled, style = Theme.typography.labelSmall,
+                        )
+                        Text(guest.total.money(), color = colors.fontDisabled, style = Theme.typography.labelSmall)
+                    }
+                }
             }
         }
         HorizontalDivider(color = colors.graphicDisabled)
@@ -80,24 +94,31 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
 }
 
 @Composable
-private fun TableSelector(tableNumber: Int, onAction: (OrderAction) -> Unit) {
+private fun OrderSelectors(order: Order, onAction: (OrderAction) -> Unit) {
     val notifier = LocalNotifier.current
     val tables = remember { (1..20).map { "Стол $it" } }
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-        val anchorWidth = 184.dp
-        val rowWidth = maxWidth
-        val inset = OrderDropdownStyle.menuPadding
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Заказ № 148", Modifier.weight(1f), color = Theme.color.fontTertiary,
-                style = Theme.typography.labelLarge.copy(fontSize = 24.sp))
+    val types = OrderType.entries
+    val labels = types.map {
+        when (it) {
+            OrderType.DineIn -> "В зале"
+            OrderType.Takeaway -> "С собой"
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        OrderDropdown(
+            label = labels[order.type.ordinal],
+            items = labels,
+            selectedIndex = order.type.ordinal,
+            onSelect = { onAction(OrderAction.SelectType(types[it])) },
+            modifier = Modifier.weight(1f),
+        )
+        if (order.type == OrderType.DineIn) {
             OrderDropdown(
-                label = "В зале · Стол $tableNumber",
+                label = "Стол ${order.tableNumber}",
                 items = tables,
-                selectedIndex = tableNumber - 1,
+                selectedIndex = order.tableNumber - 1,
                 onSelect = { onAction(OrderAction.SelectTable(it + 1)) },
-                modifier = Modifier.width(anchorWidth),
-                menuWidth = rowWidth + inset * 2,
-                menuOffset = anchorWidth - rowWidth - inset,
+                modifier = Modifier.weight(1f),
             ) { dismiss ->
                 AppButton(
                     text = "Схема зала",
@@ -105,7 +126,9 @@ private fun TableSelector(tableNumber: Int, onAction: (OrderAction) -> Unit) {
                         dismiss()
                         notifier.show("Схема зала пока в разработке")
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = inset).padding(top = 16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = OrderDropdownStyle.menuPadding)
+                        .padding(top = 8.dp),
                     size = ComponentSize.Small,
                     type = ButtonType.Primary,
                 )

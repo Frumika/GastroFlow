@@ -24,10 +24,15 @@ data class Guest(val number: Long, val lines: List<OrderLine>) {
     val total get() = lines.sumOf { it.total }
 }
 
+enum class OrderType { DineIn, Takeaway }
+
+const val DEFAULT_TABLE = 5
+
 data class Order(
     val guests: List<Guest>,
     val selected: Long,
-    val tableNumber: Int = 5,
+    val tableNumber: Int = DEFAULT_TABLE,
+    val type: OrderType = OrderType.DineIn,
 ) {
     val guest get() = guests.firstOrNull { it.number == selected }
     val count get() = guests.sumOf { it.count }

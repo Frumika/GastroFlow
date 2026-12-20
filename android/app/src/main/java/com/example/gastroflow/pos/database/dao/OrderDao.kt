@@ -17,8 +17,14 @@ abstract class OrderDao {
     @Query("SELECT * FROM order_draft WHERE id = 1")
     abstract fun observeDraft(): Flow<OrderDraftRow?>
 
-    @Upsert
-    abstract suspend fun saveDraft(draft: OrderDraftRow)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertDraft(draft: OrderDraftRow)
+
+    @Query("UPDATE order_draft SET takeaway = :takeaway WHERE id = 1")
+    abstract suspend fun setTakeaway(takeaway: Boolean)
+
+    @Query("UPDATE order_draft SET tableNumber = :number WHERE id = 1 AND takeaway = 0")
+    abstract suspend fun selectTable(number: Int)
 
     @Transaction
     @Query("SELECT * FROM guests ORDER BY number")

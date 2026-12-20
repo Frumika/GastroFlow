@@ -34,8 +34,7 @@ internal fun OrderDropdown(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onWhite: Boolean = true,
-    menuWidth: Dp = 220.dp,
-    menuOffset: Dp = 0.dp,
+    minMenuWidth: Dp = 0.dp,
     footer: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -46,10 +45,11 @@ internal fun OrderDropdown(
     val style = OrderDropdownStyle
     val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
     val maxListHeight = (windowHeight - 250.dp).coerceIn(style.itemHeight, style.listHeight)
-    Box(modifier, propagateMinConstraints = true) {
+    BoxWithConstraints(modifier, propagateMinConstraints = true) {
+        val menuWidth = maxWidth.coerceAtLeast(minMenuWidth)
         Row(
             Modifier.heightIn(min = style.itemHeight)
-                .background(style.background(expanded, pressed, onWhite), style.anchorShape)
+                .background(style.background(false, pressed, onWhite), style.anchorShape)
                 .clickable(interactionSource = interaction, indication = null, role = Role.DropdownList) {
                     focus.clearFocus()
                     expanded = true
@@ -59,7 +59,7 @@ internal fun OrderDropdown(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, Modifier.weight(1f, fill = onWhite), style = Theme.typography.labelSmall,
-                color = if (expanded) colors.fontSecondary else colors.fontTertiary)
+                color = colors.fontTertiary)
             Icon(
                 painterResource(R.drawable.ic_down_small_fill), contentDescription = null,
                 modifier = Modifier.size(24.dp).rotate(if (expanded) 180f else 0f),
@@ -70,7 +70,7 @@ internal fun OrderDropdown(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             modifier = Modifier.width(menuWidth),
-            offset = DpOffset(menuOffset, 8.dp),
+            offset = DpOffset(0.dp, 6.dp),
             shape = style.menuShape,
             containerColor = colors.backgroundPrimary,
             shadowElevation = 6.dp,
@@ -88,21 +88,23 @@ internal fun OrderDropdown(
                     val down by source.collectIsPressedAsState()
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = style.itemHeight)
-                            .background(style.background(selected, down, onWhite = true), style.anchorShape)
+                            .background(style.background(selected, down, onWhite = false), style.anchorShape)
                             .selectable(selected, interactionSource = source, indication = null) {
                                 expanded = false
                                 onSelect(index)
                             }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Text(
+                            title, Modifier.weight(1f), style = Theme.typography.labelSmall,
+                            color = if (selected) colors.fontSecondary else colors.fontTertiary,
+                        )
                         if (selected) {
                             Icon(painterResource(R.drawable.ic_check), contentDescription = null,
                                 tint = colors.iconPrimary)
                         }
-                        Text(title, style = Theme.typography.labelSmall,
-                            color = if (selected) colors.fontSecondary else colors.fontTertiary)
                     }
                 }
             }

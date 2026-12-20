@@ -11,11 +11,11 @@ internal object OrderDropdownStyle {
     val itemHeight = 48.dp
     val itemSpacing = 6.dp
     val listHeight = itemHeight * 6 + itemSpacing * 5
-    val menuPadding = 12.dp
+    val menuPadding = 6.dp
 
     @Composable
-    fun background(expanded: Boolean, pressed: Boolean, onWhite: Boolean) = when {
-        expanded -> Theme.color.graphicSecondary
+    fun background(selected: Boolean, pressed: Boolean, onWhite: Boolean) = when {
+        selected -> Theme.color.graphicSecondary
         pressed -> Theme.color.graphicQuadrupleActive
         onWhite -> Theme.color.graphicQuadruple
         else -> Theme.color.backgroundPrimary

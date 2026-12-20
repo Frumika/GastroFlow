@@ -5,9 +5,11 @@ import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
 import com.example.gastroflow.pos.database.tables.OrderDraftRow
+import com.example.gastroflow.pos.entities.order.model.DEFAULT_TABLE
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderLine
+import com.example.gastroflow.pos.entities.order.model.OrderType
 import kotlinx.coroutines.flow.combine
 import java.util.UUID
 
@@ -16,14 +18,20 @@ class OrderRepository(private val database: PosDatabase) {
 
     val order = combine(dao.observe(), dao.observeDraft()) { data, draft ->
         Order(
-            tableNumber = draft?.tableNumber ?: 5,
+            tableNumber = draft?.tableNumber ?: DEFAULT_TABLE,
+            type = if (draft?.takeaway == true) OrderType.Takeaway else OrderType.DineIn,
             guests = data.map { Guest(it.guest.number, it.rows.map(LineRow::toModel)) },
             selected = data.firstOrNull { it.guest.selected }?.guest?.number ?: 1L,
         )
     }
 
-    suspend fun initialize() = dao.insertGuest(GuestRow(number = 1))
-    suspend fun selectTable(number: Int) = dao.saveDraft(OrderDraftRow(tableNumber = number))
+    suspend fun initialize() = database.withTransaction {
+        dao.insertDraft(OrderDraftRow(tableNumber = DEFAULT_TABLE))
+        dao.insertGuest(GuestRow(number = 1))
+    }
+
+    suspend fun selectType(type: OrderType) = dao.setTakeaway(type == OrderType.Takeaway)
+    suspend fun selectTable(number: Int) = dao.selectTable(number)
     suspend fun addGuest() = dao.addGuest()
     suspend fun select(number: Long) = dao.select(number)
     suspend fun remove(id: String) = dao.remove(id)

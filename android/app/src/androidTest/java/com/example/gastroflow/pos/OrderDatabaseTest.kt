@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
+import com.example.gastroflow.pos.entities.order.model.OrderType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -30,13 +31,19 @@ class OrderDatabaseTest {
                 repeat(2) { repository.add("coffee", "Кофе", 24_000) }
                 repository.add("coffee", "Кофе", 25_000)
                 repository.addGuest()
+                assertEquals(OrderType.DineIn, repository.order.first().type)
                 repository.selectTable(17)
+                repository.selectType(OrderType.Takeaway)
+                repository.selectTable(3)
                 repository.add("coffee", "Кофе", 24_000)
             }
             withDatabase { db ->
                 val repository = OrderRepository(db)
                 repository.initialize()
+                assertEquals(OrderType.Takeaway, repository.order.first().type)
+                repository.selectType(OrderType.DineIn)
                 val order = repository.order.first()
+                assertEquals(OrderType.DineIn, order.type)
                 assertEquals(2L, order.selected)
                 assertEquals(17, order.tableNumber)
                 assertEquals(97_000L, order.total)

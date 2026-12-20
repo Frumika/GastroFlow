@@ -36,7 +36,7 @@ fun OrderScreen(state: OrderUiState, onAction: (OrderAction) -> Unit) {
                     OrderPanel(
                         state.order, onAction,
                         Modifier.width(panelWidth).padding(top = 8.dp)
-                            .clip(RoundedCornerShape(topEnd = 18.dp, bottomEnd = 18.dp)),
+                            .clip(RoundedCornerShape(topEnd = 18.dp)),
                     )
                     MenuPanel(state, onAction, Modifier.weight(1f))
                 }

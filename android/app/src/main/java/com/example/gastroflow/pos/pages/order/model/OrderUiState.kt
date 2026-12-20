@@ -2,6 +2,7 @@ package com.example.gastroflow.pos.pages.order.model
 
 import com.example.gastroflow.pos.entities.menu.model.Dish
 import com.example.gastroflow.pos.entities.order.model.Order
+import com.example.gastroflow.pos.entities.order.model.OrderType
 
 const val HITS = "Хиты"
 const val ALL = "Все"
@@ -40,6 +41,7 @@ data class OrderUiState(
 sealed interface OrderAction {
     data class Search(val value: String) : OrderAction
     data class Category(val value: String, val fromOverflow: Boolean = false) : OrderAction
+    data class SelectType(val type: OrderType) : OrderAction
     data class SelectTable(val number: Int) : OrderAction
     data class SelectGuest(val number: Long) : OrderAction
     data object AddGuest : OrderAction

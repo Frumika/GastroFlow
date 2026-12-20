@@ -1,5 +1,6 @@
 package com.example.gastroflow.pos
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -8,6 +9,7 @@ import com.example.gastroflow.pos.entities.menu.model.Dish
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderLine
+import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
 import com.example.gastroflow.pos.pages.order.ui.OrderScreen
@@ -66,7 +68,7 @@ class OrderScreenTest {
         )
         val actions = mutableListOf<OrderAction>()
         compose.setContent { AppTheme { AppNotifierHost { OrderScreen(state) { actions.add(it) } } } }
-        compose.onNodeWithText("В зале · Стол 5").performClick()
+        compose.onNodeWithText("Стол 5").performClick()
         val footer = compose.onNodeWithText("Схема зала").assertIsDisplayed()
         val before = footer.getUnclippedBoundsInRoot()
         val last = compose.onNodeWithText("Стол 20")
@@ -78,5 +80,29 @@ class OrderScreenTest {
         compose.runOnIdle {
             assertEquals(listOf(OrderAction.SelectTable(20), OrderAction.SelectGuest(2)), actions)
         }
+    }
+
+    @Test
+    fun takeawayHidesTableAndSwitchingBackRestoresIt() {
+        val order = mutableStateOf(Order(listOf(Guest(1, emptyList())), 1, tableNumber = 12))
+        compose.setContent {
+            AppTheme {
+                AppNotifierHost {
+                    OrderScreen(OrderUiState(order = order.value, loading = false)) { action ->
+                        if (action is OrderAction.SelectType) {
+                            order.value = order.value.copy(type = action.type)
+                        }
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Стол 12").assertIsDisplayed()
+        compose.onNodeWithText("В зале").performClick()
+        compose.onNodeWithText("С собой").performClick()
+        compose.onNodeWithText("Стол 12").assertDoesNotExist()
+        compose.runOnIdle { assertEquals(OrderType.Takeaway, order.value.type) }
+        compose.onNodeWithText("С собой").performClick()
+        compose.onNodeWithText("В зале").performClick()
+        compose.onNodeWithText("Стол 12").assertIsDisplayed()
     }
 }
