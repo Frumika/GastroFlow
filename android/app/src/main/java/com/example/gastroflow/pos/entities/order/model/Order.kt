@@ -22,6 +22,9 @@ data class OrderLine(
 data class Guest(val number: Long, val lines: List<OrderLine>) {
     val count get() = lines.sumOf { it.quantity }
     val total get() = lines.sumOf { it.total }
+
+    fun requiresRemovalConfirmation(confirmed: Guest?): Boolean =
+        lines.isNotEmpty() && this != confirmed
 }
 
 enum class OrderType { DineIn, Takeaway }

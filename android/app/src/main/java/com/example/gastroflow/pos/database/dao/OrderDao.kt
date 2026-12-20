@@ -33,7 +33,20 @@ abstract class OrderDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insertGuest(guest: GuestRow)
 
-    @Query("UPDATE guests SET selected = (number = :number)")
+    @Query("SELECT number FROM guests ORDER BY number")
+    abstract suspend fun guestNumbers(): List<Long>
+
+    @Transaction
+    @Query("SELECT * FROM guests WHERE number = :number AND selected = 1")
+    abstract suspend fun currentGuest(number: Long): GuestWithLines?
+
+    @Query("DELETE FROM guests WHERE number = :number")
+    abstract suspend fun deleteGuest(number: Long)
+
+    @Query("""
+        UPDATE guests SET selected = (number = :number)
+        WHERE :number = 0 OR EXISTS (SELECT 1 FROM guests WHERE number = :number)
+    """)
     abstract suspend fun select(number: Long)
 
     @Transaction

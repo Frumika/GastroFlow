@@ -2,6 +2,7 @@ package com.example.gastroflow.pos.entities.order.data
 
 import androidx.room.withTransaction
 import com.example.gastroflow.pos.database.PosDatabase
+import com.example.gastroflow.pos.database.dao.GuestWithLines
 import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
 import com.example.gastroflow.pos.database.tables.OrderDraftRow
@@ -20,14 +21,27 @@ class OrderRepository(private val database: PosDatabase) {
         Order(
             tableNumber = draft?.tableNumber ?: DEFAULT_TABLE,
             type = if (draft?.takeaway == true) OrderType.Takeaway else OrderType.DineIn,
-            guests = data.map { Guest(it.guest.number, it.rows.map(LineRow::toModel)) },
+            guests = data.map(GuestWithLines::toModel),
             selected = data.firstOrNull { it.guest.selected }?.guest?.number ?: 1L,
         )
     }
 
     suspend fun initialize() = database.withTransaction {
         dao.insertDraft(OrderDraftRow(tableNumber = DEFAULT_TABLE))
-        dao.insertGuest(GuestRow(number = 1))
+        if (dao.guestNumbers().isEmpty()) dao.insertGuest(GuestRow())
+    }
+
+    // Возвращаем актуальный заказ гостя, если его удаление ещё нужно подтвердить.
+    suspend fun removeGuest(number: Long, confirmed: Guest? = null): Guest? = database.withTransaction {
+        val guest = dao.currentGuest(number)?.toModel() ?: return@withTransaction null
+        if (guest.requiresRemovalConfirmation(confirmed)) return@withTransaction guest
+
+        // Внешний ключ удаляет строки гостя в той же транзакции.
+        dao.deleteGuest(number)
+        val remaining = dao.guestNumbers()
+        val next = remaining.firstOrNull { it > number } ?: remaining.lastOrNull()
+        if (next == null) dao.insertGuest(GuestRow()) else dao.select(next)
+        null
     }
 
     suspend fun selectType(type: OrderType) = dao.setTakeaway(type == OrderType.Takeaway)
@@ -50,6 +64,8 @@ class OrderRepository(private val database: PosDatabase) {
         if (updated == null) dao.remove(id) else dao.save(updated.toRow(row.guestNumber))
     }
 }
+
+private fun GuestWithLines.toModel() = Guest(guest.number, rows.map(LineRow::toModel))
 
 private fun LineRow.toModel() = OrderLine(id, dishId, name, unitPrice, quantity)
 

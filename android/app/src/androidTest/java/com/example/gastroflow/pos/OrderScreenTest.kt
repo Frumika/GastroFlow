@@ -105,4 +105,44 @@ class OrderScreenTest {
         compose.onNodeWithText("В зале").performClick()
         compose.onNodeWithText("Стол 12").assertIsDisplayed()
     }
+
+    @Test
+    fun guestRemovalMenuTargetsCurrentGuestAndDialogSupportsCancelAndConfirm() {
+        val guest = Guest(7, listOf(OrderLine("1", "tea", "Чай", 15_000)))
+        val state = mutableStateOf(OrderUiState(order = Order(listOf(guest), 7), loading = false))
+        val actions = mutableListOf<OrderAction>()
+        compose.setContent {
+            AppTheme {
+                AppNotifierHost {
+                    OrderScreen(state.value) { action ->
+                        actions.add(action)
+                        state.value = state.value.copy(
+                            pendingGuestRemoval = if (action is OrderAction.RemoveGuest) guest else null,
+                        )
+                    }
+                }
+            }
+        }
+        fun openDialog() {
+            compose.onNodeWithContentDescription("Ещё действия").performClick()
+            compose.onNodeWithText("Убрать гостя").performClick()
+            compose.onNodeWithText("Убрать гостя № 7?").assertIsDisplayed()
+            compose.onNodeWithText("Все позиции этого гостя на сумму 150 ₽ будут удалены из заказа.")
+                .assertIsDisplayed()
+        }
+        openDialog()
+        compose.onNodeWithText("Отмена").performClick()
+        compose.onNodeWithText("Убрать гостя № 7?").assertDoesNotExist()
+        openDialog()
+        compose.onNodeWithText("Убрать гостя").performClick()
+        compose.runOnIdle {
+            assertEquals(
+                listOf(
+                    OrderAction.RemoveGuest(7), OrderAction.CancelGuestRemoval,
+                    OrderAction.RemoveGuest(7), OrderAction.ConfirmGuestRemoval,
+                ),
+                actions,
+            )
+        }
+    }
 }

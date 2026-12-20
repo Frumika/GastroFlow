@@ -89,7 +89,7 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
             }
         }
         HorizontalDivider(color = colors.graphicDisabled)
-        Footer(order)
+        Footer(order, onAction)
     }
 }
 
@@ -189,7 +189,7 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit)
 }
 
 @Composable
-private fun Footer(order: Order) {
+private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
     val notifier = LocalNotifier.current
     Column(
         Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
@@ -215,9 +215,7 @@ private fun Footer(order: Order) {
             AppButton("Разделить счёт", { notifier.show("Разделение счёта пока в разработке") },
                 Modifier.weight(0.58f).heightIn(min = 60.dp),
                 type = ButtonType.Secondary, size = ComponentSize.Small)
-            AppButton("⋮", { notifier.show("Дополнительные действия пока в разработке") },
-                Modifier.size(60.dp).semantics { contentDescription = "Ещё действия" },
-                type = ButtonType.Secondary, size = ComponentSize.Small)
+            OrderActionsMenu(order.selected) { onAction(OrderAction.RemoveGuest(order.selected)) }
         }
     }
 }

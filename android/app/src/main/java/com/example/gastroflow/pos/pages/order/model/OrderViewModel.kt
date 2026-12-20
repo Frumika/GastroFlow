@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gastroflow.pos.entities.menu.data.MenuRepository
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
+import com.example.gastroflow.pos.entities.order.model.Guest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
@@ -47,6 +48,13 @@ class OrderViewModel(
             is OrderAction.SelectTable -> write { orders.selectTable(action.number) }
             is OrderAction.SelectGuest -> write { orders.select(action.number) }
             OrderAction.AddGuest -> write { orders.addGuest() }
+            is OrderAction.RemoveGuest -> removeGuest(action.number)
+            OrderAction.CancelGuestRemoval -> state.update { it.copy(pendingGuestRemoval = null) }
+            OrderAction.ConfirmGuestRemoval -> {
+                val guest = state.value.pendingGuestRemoval ?: return
+                state.update { it.copy(pendingGuestRemoval = null) }
+                removeGuest(guest.number, guest)
+            }
             is OrderAction.Add -> write {
                 with(action.dish) { orders.add(id, name, price) }
             }
@@ -54,6 +62,11 @@ class OrderViewModel(
             is OrderAction.Remove -> write { orders.remove(action.id) }
             OrderAction.Retry -> load()
         }
+    }
+
+    private fun removeGuest(number: Long, confirmed: Guest? = null) = write {
+        val pending = orders.removeGuest(number, confirmed)
+        state.update { it.copy(pendingGuestRemoval = pending) }
     }
 
     private fun write(block: suspend () -> Unit) = runDatabase {

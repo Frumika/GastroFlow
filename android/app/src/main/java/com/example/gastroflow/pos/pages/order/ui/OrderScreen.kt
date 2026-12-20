@@ -18,6 +18,7 @@ import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
 import com.example.gastroflow.pos.pages.order.ui.menupanel.MenuPanel
 import com.example.gastroflow.pos.pages.order.ui.orderpanel.OrderPanel
+import com.example.gastroflow.pos.pages.order.ui.orderpanel.RemoveGuestDialog
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.button.AppButton
 
@@ -31,6 +32,13 @@ fun OrderScreen(state: OrderUiState, onAction: (OrderAction) -> Unit) {
             }
             state.loading -> CircularProgressIndicator(color = Theme.color.graphicPrimary)
             else -> {
+                state.pendingGuestRemoval?.let { guest ->
+                    RemoveGuestDialog(
+                        guest = guest,
+                        onConfirm = { onAction(OrderAction.ConfirmGuestRemoval) },
+                        onDismiss = { onAction(OrderAction.CancelGuestRemoval) },
+                    )
+                }
                 val panelWidth = (maxWidth * 0.3625f).coerceIn(380.dp, 560.dp)
                 Row(Modifier.fillMaxSize().background(Theme.color.backgroundSecondary)) {
                     OrderPanel(

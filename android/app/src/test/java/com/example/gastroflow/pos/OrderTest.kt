@@ -77,4 +77,20 @@ class OrderTest {
         assertEquals("Все", reordered.categories.first())
         assertEquals(state.categories.sorted(), reordered.categories.sorted())
     }
+
+    @Test
+    fun onlyEmptyGuestCanBeRemovedWithoutConfirmation() {
+        assertFalse(Guest(1, emptyList()).requiresRemovalConfirmation(null))
+        assertTrue(Guest(1, listOf(coffee)).requiresRemovalConfirmation(null))
+        assertTrue(Guest(1, listOf(coffee.copy(unitPrice = 0))).requiresRemovalConfirmation(null))
+    }
+
+    @Test
+    fun confirmationOnlyAppliesToTheSameGuestAndItems() {
+        val confirmed = Guest(2, listOf(coffee))
+        assertFalse(confirmed.copy().requiresRemovalConfirmation(confirmed))
+        assertTrue(confirmed.copy(number = 3).requiresRemovalConfirmation(confirmed))
+        val changed = Guest(2, listOf(coffee.copy(quantity = 2)))
+        assertTrue(changed.requiresRemovalConfirmation(confirmed))
+    }
 }

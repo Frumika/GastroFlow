@@ -58,4 +58,45 @@ class OrderDatabaseTest {
             context.deleteDatabase(file)
         }
     }
+
+    @Test
+    fun guestRemovalIsAtomicAndDoesNotRestoreDeletedGuests() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val repository = OrderRepository(db)
+            repository.initialize()
+            repository.add("coffee", "Кофе", 24_000)
+            repository.addGuest()
+            repository.addGuest()
+            repository.add("tea", "Чай", 15_000)
+            repository.select(2)
+            assertEquals(null, repository.removeGuest(2))
+            assertEquals(3L, repository.order.first().selected)
+            repository.select(1)
+            val pending = requireNotNull(repository.removeGuest(1))
+            assertEquals(39_000L, repository.order.first().total)
+            repository.add("coffee", "Кофе", 24_000)
+            val updated = requireNotNull(repository.removeGuest(1, pending))
+            assertEquals(48_000L, updated.total)
+            repository.select(3)
+            repository.removeGuest(1, updated)
+            assertEquals(2, repository.order.first().guests.size)
+            repository.select(1)
+            repository.removeGuest(1, updated)
+            repository.initialize()
+            val remaining = repository.order.first()
+            assertEquals(3L, remaining.guests.single().number)
+            assertEquals(3L, remaining.selected)
+            assertEquals(15_000L, remaining.total)
+            repository.removeGuest(3, remaining.guest)
+            val empty = repository.order.first()
+            assertEquals(0L, empty.total)
+            assertEquals(empty.guests.single().number, empty.selected)
+            repository.add("tea", "Чай", 15_000)
+            assertEquals(15_000L, repository.order.first().total)
+        } finally {
+            db.close()
+        }
+    }
 }
