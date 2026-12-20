@@ -34,9 +34,9 @@ object MenuItemStyle {
     fun containerColor(pressed: Boolean): Color {
         val colors = Theme.color
 
-        return when (pressed){
-            true -> colors.graphicSecondary
-            false -> colors.backgroundSecondary
+        return when (pressed) {
+            true -> colors.graphicQuadrupleActive
+            false -> colors.graphicQuadruple
         }
     }
 }

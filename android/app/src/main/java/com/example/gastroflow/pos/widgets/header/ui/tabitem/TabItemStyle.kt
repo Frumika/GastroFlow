@@ -26,7 +26,7 @@ object TabItemStyle {
         return if (selected && pressed) {
             scheme.graphicSecondaryActive
         } else if (!selected && pressed) {
-            scheme.graphicSecondary
+            scheme.graphicTertiaryActive
         } else if (selected && !pressed) {
             scheme.graphicSecondary
         } else {

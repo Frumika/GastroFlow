@@ -20,6 +20,12 @@ data class AppColor(
     val graphicTertiary: Color,
     val graphicTertiaryActive: Color,
 
+    val graphicQuadruple: Color,
+    val graphicQuadrupleActive: Color,
+
+    val graphicPositive: Color,
+    val graphicPositiveActive: Color,
+
     val graphicAccent: Color,
     val graphicAccentActive: Color,
 

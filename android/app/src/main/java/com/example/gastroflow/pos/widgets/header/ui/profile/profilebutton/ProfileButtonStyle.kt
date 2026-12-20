@@ -22,6 +22,7 @@ object ProfileButtonStyle {
     val iconSize = 24.dp
     val iconNameSpacing = 12.dp
     val borderWidth = 1.dp
+    val chevronGap = 24.dp
     val textStyle = TextStyle(
         fontFamily = FontFamily.Default,
         fontWeight = FontWeight.Bold,
@@ -37,10 +38,10 @@ object ProfileButtonStyle {
         val colors = Theme.color
 
         return when {
-            !pressed && !expanded -> colors.backgroundSecondary
-            pressed && !expanded -> colors.graphicSecondary
+            !pressed && !expanded -> colors.graphicQuadruple
+            pressed && !expanded -> colors.graphicQuadrupleActive
             !pressed && expanded -> colors.graphicSecondary
-            else -> colors.graphicSecondary
+            else -> colors.graphicSecondaryActive
         }
     }
 

@@ -65,7 +65,7 @@ internal fun ProfileButton(
             )
             .padding(ProfileButtonStyle.contentPadding),
 
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(ProfileButtonStyle.chevronGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(
