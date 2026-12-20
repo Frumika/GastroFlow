@@ -1,12 +1,13 @@
 package com.example.gastroflow.pos.widgets.header.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.example.gastroflow.pos.entities.employee.model.Employee
 import com.example.gastroflow.pos.widgets.header.ui.logo.Logo
 import com.example.gastroflow.pos.widgets.header.ui.profile.Profile
 import com.example.gastroflow.pos.widgets.header.ui.profile.ProfileAction
@@ -21,20 +22,20 @@ enum class AppSection(val title: String) {
 fun AppHeader(
     section: AppSection,
     onSelect: (AppSection) -> Unit,
-    employeeName: String,
-    roleName: String,
-    shiftStartTime: String,
+    employee: Employee,
     onProfileAction: (ProfileAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 15.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = modifier.fillMaxWidth()
+            .background(AppHeaderStyle.backgroundColor)
+            .padding(AppHeaderStyle.contentPadding),
+        horizontalArrangement = Arrangement.spacedBy(AppHeaderStyle.profileSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
             modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(32.dp),
+            horizontalArrangement = Arrangement.spacedBy(AppHeaderStyle.logoTabSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Logo(onClick = { onSelect(AppSection.Orders) })
@@ -49,9 +50,7 @@ fun AppHeader(
             }
         }
         Profile(
-            employeeName = employeeName,
-            roleName = roleName,
-            shiftStartTime = shiftStartTime,
+            employee = employee,
             onAction = onProfileAction,
         )
     }

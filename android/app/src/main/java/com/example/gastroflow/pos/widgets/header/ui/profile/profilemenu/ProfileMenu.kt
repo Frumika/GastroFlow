@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.gastroflow.pos.entities.employee.model.Employee
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton
@@ -27,9 +28,7 @@ import com.example.gastroflow.pos.widgets.header.ui.profile.menuitem.ProfileMenu
 internal fun ProfileMenu(
     modifier: Modifier = Modifier,
     expanded: Boolean,
-    employeeName: String,
-    roleName: String,
-    shiftStartTime: String,
+    employee: Employee,
     onDismissRequest: () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -52,11 +51,7 @@ internal fun ProfileMenu(
             ),
 
             ) {
-            EmployeeInfo(
-                employeeName = employeeName,
-                roleName = roleName,
-                shiftStartTime = shiftStartTime,
-            )
+            EmployeeInfo(employee = employee)
 
             content()
         }
@@ -65,9 +60,7 @@ internal fun ProfileMenu(
 
 @Composable
 private fun EmployeeInfo(
-    employeeName: String,
-    roleName: String,
-    shiftStartTime: String,
+    employee: Employee
 ) {
     Column(
         modifier = Modifier
@@ -78,7 +71,7 @@ private fun EmployeeInfo(
         ),
     ) {
         Text(
-            text = employeeName,
+            text = employee.fullName,
             style = TextStyle(
                 fontFamily = FontFamily.Default,
                 fontWeight = FontWeight.Bold,
@@ -88,7 +81,7 @@ private fun EmployeeInfo(
         )
 
         Text(
-            text = "$roleName · Смена с $shiftStartTime",
+            text = "${employee.role} · Смена с ${employee.shiftStartTime}",
             style = TextStyle(
                 fontFamily = FontFamily.Default,
                 fontWeight = FontWeight.SemiBold,

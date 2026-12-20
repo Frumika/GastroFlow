@@ -1,0 +1,10 @@
+package com.example.gastroflow.pos.entities.employee.model
+
+data class Employee(
+    val name: String,
+    val surname: String,
+    val role: String,
+    val shiftStartTime: String
+) {
+    val fullName: String get() = "$name $surname"
+}

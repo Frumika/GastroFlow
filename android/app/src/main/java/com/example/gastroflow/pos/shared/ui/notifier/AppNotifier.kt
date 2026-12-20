@@ -84,12 +84,7 @@ fun AppNotifierHost(content: @Composable () -> Unit) {
 @Composable
 private fun NoticeCard(notice: Notice, dismiss: () -> Unit) {
     val colors = Theme.color
-    val accent = when (notice.type) {
-        NoticeType.Info -> colors.fontSecondary
-        NoticeType.Success -> colors.fontPositive
-        NoticeType.Warning -> colors.fontWarning
-        NoticeType.Error -> colors.fontAccent
-    }
+    val (accent, iconBackground) = AppNotifierStyle.colors(notice.type)
     Surface(
         modifier = Modifier.padding(24.dp).widthIn(max = 440.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
@@ -104,7 +99,7 @@ private fun NoticeCard(notice: Notice, dismiss: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(40.dp).background(accent.copy(alpha = 0.1f), CircleShape),
+                Modifier.size(40.dp).background(iconBackground, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(notice.type.symbol, color = accent, style = Theme.typography.labelLarge)

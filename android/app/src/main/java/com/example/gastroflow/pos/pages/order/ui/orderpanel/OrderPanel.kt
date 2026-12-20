@@ -1,6 +1,8 @@
 package com.example.gastroflow.pos.pages.order.ui.orderpanel
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -48,7 +50,7 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
                     style = Theme.typography.labelLarge.copy(fontSize = 24.sp))
                 Box(
                     Modifier.heightIn(min = 48.dp)
-                        .background(colors.backgroundSecondary, RoundedCornerShape(12.dp))
+                        .background(colors.graphicQuadruple, RoundedCornerShape(12.dp))
                         .padding(horizontal = 18.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -139,9 +141,14 @@ private fun Line(line: OrderLine, onAction: (OrderAction) -> Unit) {
 
 @Composable
 private fun StepButton(symbol: String, description: String, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val colors = Theme.color
+    val background = if (pressed) colors.graphicQuadrupleActive else colors.graphicQuadruple
     Box(
-        Modifier.size(48.dp).background(Theme.color.backgroundSecondary, RoundedCornerShape(12.dp))
-            .semantics { contentDescription = description }.clickable(onClick = onClick),
+        Modifier.size(48.dp).background(background, RoundedCornerShape(12.dp))
+            .semantics { contentDescription = description }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(symbol, style = Theme.typography.labelLarge,

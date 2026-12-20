@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.example.gastroflow.pos.entities.employee.model.Employee
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton
 import com.example.gastroflow.pos.shared.ui.button.ButtonType
@@ -21,9 +22,7 @@ import com.example.gastroflow.pos.widgets.header.ui.profile.profilemenu.ProfileM
 @Composable
 internal fun Profile(
     modifier: Modifier = Modifier,
-    employeeName: String,
-    roleName: String,
-    shiftStartTime: String,
+    employee: Employee,
     onAction: (ProfileAction) -> Unit,
 ) {
 
@@ -40,16 +39,14 @@ internal fun Profile(
         modifier = modifier,
     ) {
         ProfileButton(
-            employeeName = employeeName,
+            employeeName = employee.fullName,
             expanded = expanded,
             onClick = { expanded = !expanded }
         )
 
         ProfileMenu(
             expanded = expanded,
-            employeeName = employeeName,
-            roleName = roleName,
-            shiftStartTime = shiftStartTime,
+            employee = employee,
             onDismissRequest = { expanded = false }
         ) {
             ProfileMenuItem(

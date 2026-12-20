@@ -14,12 +14,20 @@ val LightTheme = AppColor(
     graphicSecondaryActive = Blue200,
 
     graphicTertiary = Color.Transparent,
-    graphicTertiaryActive = Blue100,
+    graphicTertiaryActive = White200,
+
+    graphicQuadruple = White200,
+    graphicQuadrupleActive = White300,
+
+    graphicWarning = Yellow100,
+
+    graphicPositive = Green100,
+    graphicPositiveActive = Green200,
 
     graphicAccent = Red100,
     graphicAccentActive = Red200,
 
-    graphicDisabled = Gray200,
+    graphicDisabled = Gray100,
 
 
     fontPrimary = White100,

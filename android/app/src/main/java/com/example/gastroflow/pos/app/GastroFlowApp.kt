@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.example.gastroflow.pos.entities.employee.model.Employee
 import com.example.gastroflow.pos.pages.order.model.OrderViewModel
 import com.example.gastroflow.pos.pages.order.ui.OrderRoute
 import com.example.gastroflow.pos.shared.theme.AppTheme
@@ -15,6 +16,13 @@ import com.example.gastroflow.pos.shared.ui.notifier.AppNotifierHost
 import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 import com.example.gastroflow.pos.widgets.header.ui.AppHeader
 import com.example.gastroflow.pos.widgets.header.ui.AppSection
+
+private val testEmployee = Employee(
+    name = "Анна",
+    surname = "Котова",
+    role = "Кассир",
+    shiftStartTime = "09:00",
+)
 
 @Composable
 fun GastroFlowApp(orderViewModel: OrderViewModel) {
@@ -33,9 +41,7 @@ private fun AppContent(orderViewModel: OrderViewModel) {
             AppHeader(
                 section = section,
                 onSelect = { section = it },
-                employeeName = "Анна Котова",
-                roleName = "Кассир",
-                shiftStartTime = "09:00",
+                employee = testEmployee,
                 onProfileAction = { notifier.show("Действия профиля пока недоступны") },
                 modifier = Modifier.windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)

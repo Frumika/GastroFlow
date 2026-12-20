@@ -52,29 +52,39 @@ internal object AppButtonStyle {
     }
 
     @Composable
-    fun colors(type: ButtonType, pressed: Boolean): ButtonColors {
+    fun colors(
+        type: ButtonType,
+        pressed: Boolean,
+        enabled: Boolean,
+    ): ButtonColors {
         val scheme = Theme.color
 
-        val (containerColor, contentColor) = when (type) {
-            ButtonType.Primary -> when (pressed) {
-                true -> scheme.graphicPrimaryActive
-                false -> scheme.graphicPrimary
-            } to scheme.fontPrimary
+        val (containerColor, contentColor) = if (!enabled) {
+            scheme.graphicDisabled to scheme.fontDisabled
+        } else {
+            when (type) {
+                ButtonType.Primary -> when (pressed) {
+                    true -> scheme.graphicPrimaryActive
+                    false -> scheme.graphicPrimary
+                } to scheme.fontPrimary
 
-            ButtonType.Secondary -> when (pressed) {
-                true -> scheme.graphicSecondaryActive
-                false -> scheme.graphicSecondary
-            } to scheme.fontSecondary
+                ButtonType.Secondary -> when (pressed) {
+                    true -> scheme.graphicSecondaryActive
+                    false -> scheme.graphicSecondary
+                } to scheme.fontSecondary
 
-            ButtonType.Accent -> when (pressed) {
-                true -> scheme.graphicAccent
-                false -> scheme.graphicAccentActive
-            } to scheme.fontAccent
+                ButtonType.Accent -> when (pressed) {
+                    true -> scheme.graphicAccentActive
+                    false -> scheme.graphicAccent
+                } to scheme.fontAccent
+            }
         }
 
         return ButtonDefaults.buttonColors(
             containerColor = containerColor,
             contentColor = contentColor,
+            disabledContainerColor = scheme.graphicDisabled,
+            disabledContentColor = scheme.fontDisabled,
         )
     }
 }

@@ -1,6 +1,8 @@
 package com.example.gastroflow.pos.pages.order.ui
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -47,15 +49,24 @@ internal fun Choice(
     onWhite: Boolean = false,
 ) {
     val colors = Theme.color
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     val background = when {
         selected -> colors.fontTertiary
-        onWhite -> colors.backgroundSecondary
+        pressed -> colors.graphicQuadrupleActive
+        onWhite -> colors.graphicQuadruple
         else -> colors.backgroundPrimary
     }
     Box(
         modifier.heightIn(min = 48.dp)
             .background(background, RoundedCornerShape(12.dp))
-            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .selectable(
+                selected = selected,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            )
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center,
     ) {
