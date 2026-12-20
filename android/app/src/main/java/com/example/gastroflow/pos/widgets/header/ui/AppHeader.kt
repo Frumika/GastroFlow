@@ -1,79 +1,58 @@
 package com.example.gastroflow.pos.widgets.header.ui
 
-import android.util.Log
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.widgets.header.ui.logo.Logo
 import com.example.gastroflow.pos.widgets.header.ui.profile.Profile
+import com.example.gastroflow.pos.widgets.header.ui.profile.ProfileAction
 import com.example.gastroflow.pos.widgets.header.ui.tabgroup.TabGroup
 import com.example.gastroflow.pos.widgets.header.ui.tabitem.TabItem
 
+enum class AppSection(val title: String) {
+    Orders("Заказы"), History("История"), Hall("Зал"), Shift("Смена")
+}
 
 @Composable
 fun AppHeader(
-    modifier: Modifier = Modifier
+    section: AppSection,
+    onSelect: (AppSection) -> Unit,
+    employeeName: String,
+    roleName: String,
+    shiftStartTime: String,
+    onProfileAction: (ProfileAction) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-
-    var selectedIndex by remember {
-        mutableIntStateOf(0)
-    }
-
-    val tabs = listOf(
-        "Заказы",
-        "История",
-        "Зал",
-        "Смена",
-    )
-
-
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(
-                width = 1.dp,
-                color = Color.Red,
-            )
-            .padding(
-                horizontal = 24.dp,
-                vertical = 15.dp
-            ),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 15.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-
         Row(
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(32.dp),
-            verticalAlignment = Alignment.CenterVertically
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Logo()
-
+            Logo(onClick = { onSelect(AppSection.Orders) })
             TabGroup {
-                tabs.forEachIndexed { index, title ->
+                AppSection.entries.forEach { tab ->
                     TabItem(
-                        text = title,
-                        selected = selectedIndex == index,
-                        onClick = { selectedIndex = index })
+                        text = tab.title,
+                        selected = section == tab,
+                        onClick = { onSelect(tab) },
+                    )
                 }
             }
         }
-
         Profile(
-            employeeName = "Анна Котова",
-            roleName = "Кассир",
-            shiftStartTime = "09:00",
-            onAction = { action -> Log.d("AppHeader", action.name) })
+            employeeName = employeeName,
+            roleName = roleName,
+            shiftStartTime = shiftStartTime,
+            onAction = onProfileAction,
+        )
     }
 }

@@ -1,42 +1,61 @@
 package com.example.gastroflow.pos.app
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.example.gastroflow.pos.pages.order.model.OrderViewModel
+import com.example.gastroflow.pos.pages.order.ui.OrderRoute
 import com.example.gastroflow.pos.shared.theme.AppTheme
-import com.example.gastroflow.pos.shared.theme.color.White100
+import com.example.gastroflow.pos.shared.theme.Theme
+import com.example.gastroflow.pos.shared.ui.notifier.AppNotifierHost
+import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 import com.example.gastroflow.pos.widgets.header.ui.AppHeader
-import com.example.gastroflow.pos.widgets.header.ui.logo.Logo
-import com.example.gastroflow.pos.widgets.header.ui.profile.profilebutton.ProfileButton
-import com.example.gastroflow.pos.widgets.header.ui.tabgroup.TabGroup
-import com.example.gastroflow.pos.widgets.header.ui.tabitem.TabItem
-
+import com.example.gastroflow.pos.widgets.header.ui.AppSection
 
 @Composable
-fun GastroFlowApp() {
+fun GastroFlowApp(orderViewModel: OrderViewModel) {
     AppTheme {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = White100,
-        ) { innerPadding ->
-            Demo(Modifier.padding(innerPadding))
-        }
+        AppNotifierHost { AppContent(orderViewModel) }
     }
 }
 
-
 @Composable
-fun Demo(modifier: Modifier = Modifier) {
-    AppHeader(modifier = modifier)
+private fun AppContent(orderViewModel: OrderViewModel) {
+    val notifier = LocalNotifier.current
+    var section by rememberSaveable { mutableStateOf(AppSection.Orders) }
+    Scaffold(
+        containerColor = Theme.color.backgroundPrimary,
+        topBar = {
+            AppHeader(
+                section = section,
+                onSelect = { section = it },
+                employeeName = "Анна Котова",
+                roleName = "Кассир",
+                shiftStartTime = "09:00",
+                onProfileAction = { notifier.show("Действия профиля пока недоступны") },
+                modifier = Modifier.windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                ),
+            )
+        },
+    ) { padding ->
+        Box(
+            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (section == AppSection.Orders) {
+                OrderRoute(orderViewModel)
+            } else {
+                Text(
+                    "Раздел «${section.title}» в разработке",
+                    style = Theme.typography.labelLarge,
+                    color = Theme.color.fontTertiary,
+                )
+            }
+        }
+    }
 }

@@ -1,0 +1,74 @@
+package com.example.gastroflow.pos.pages.order.ui
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.example.gastroflow.pos.pages.order.model.OrderAction
+import com.example.gastroflow.pos.pages.order.model.OrderUiState
+import com.example.gastroflow.pos.pages.order.ui.menupanel.MenuPanel
+import com.example.gastroflow.pos.pages.order.ui.orderpanel.OrderPanel
+import com.example.gastroflow.pos.shared.theme.Theme
+import com.example.gastroflow.pos.shared.ui.button.AppButton
+
+@Composable
+fun OrderScreen(state: OrderUiState, onAction: (OrderAction) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        when {
+            state.error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(state.error, color = Theme.color.fontAccent, style = Theme.typography.labelMedium)
+                AppButton("Загрузить заново", { onAction(OrderAction.Retry) })
+            }
+            state.loading -> CircularProgressIndicator(color = Theme.color.graphicPrimary)
+            else -> {
+                val panelWidth = (maxWidth * 0.3625f).coerceIn(380.dp, 560.dp)
+                Row(Modifier.fillMaxSize()) {
+                    OrderPanel(state.order, onAction, Modifier.width(panelWidth))
+                    MenuPanel(state, onAction, Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun Choice(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onWhite: Boolean = false,
+) {
+    val colors = Theme.color
+    val background = when {
+        selected -> colors.fontTertiary
+        onWhite -> colors.backgroundSecondary
+        else -> colors.backgroundPrimary
+    }
+    Box(
+        modifier.heightIn(min = 48.dp)
+            .background(background, RoundedCornerShape(12.dp))
+            .selectable(selected, role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            title,
+            color = if (selected) colors.fontPrimary else colors.fontTertiary,
+            style = Theme.typography.labelSmall,
+        )
+    }
+}
+
+internal fun Long.money(): String {
+    val rubles = (this / 100).toString().reversed().chunked(3).joinToString(" ").reversed()
+    val cents = this % 100
+    return if (cents == 0L) "$rubles ₽" else "$rubles,${cents.toString().padStart(2, '0')} ₽"
+}
