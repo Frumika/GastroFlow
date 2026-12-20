@@ -1,0 +1,46 @@
+package com.example.gastroflow.pos.database.dao
+
+import androidx.room.*
+import com.example.gastroflow.pos.database.tables.GuestRow
+import com.example.gastroflow.pos.database.tables.LineRow
+import kotlinx.coroutines.flow.Flow
+
+data class GuestWithLines(
+    @Embedded val guest: GuestRow,
+    @Relation(parentColumn = "number", entityColumn = "guestNumber")
+    val rows: List<LineRow>,
+)
+
+@Dao
+abstract class OrderDao {
+    @Transaction
+    @Query("SELECT * FROM guests ORDER BY number")
+    abstract fun observe(): Flow<List<GuestWithLines>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract suspend fun insertGuest(guest: GuestRow)
+
+    @Query("UPDATE guests SET selected = (number = :number)")
+    abstract suspend fun select(number: Long)
+
+    @Transaction
+    open suspend fun addGuest() {
+        select(0)
+        insertGuest(GuestRow())
+    }
+
+    @Query("SELECT number FROM guests WHERE selected = 1")
+    abstract suspend fun selected(): Long
+
+    @Query("SELECT * FROM order_lines WHERE guestNumber = :guest AND dishId = :dish AND unitPrice = :price AND name = :name LIMIT 1")
+    abstract suspend fun matching(guest: Long, dish: String, name: String, price: Long): LineRow?
+
+    @Query("SELECT * FROM order_lines WHERE id = :id")
+    abstract suspend fun find(id: String): LineRow?
+
+    @Upsert
+    abstract suspend fun save(row: LineRow)
+
+    @Query("DELETE FROM order_lines WHERE id = :id")
+    abstract suspend fun remove(id: String)
+}

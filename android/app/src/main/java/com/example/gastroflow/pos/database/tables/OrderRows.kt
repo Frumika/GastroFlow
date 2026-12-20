@@ -1,0 +1,32 @@
+package com.example.gastroflow.pos.database.tables
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "guests")
+data class GuestRow(
+    @PrimaryKey(autoGenerate = true) val number: Long = 0,
+    val selected: Boolean = true,
+)
+
+@Entity(
+    tableName = "order_lines",
+    primaryKeys = ["id"],
+    foreignKeys = [ForeignKey(
+        entity = GuestRow::class,
+        parentColumns = ["number"],
+        childColumns = ["guestNumber"],
+        onDelete = ForeignKey.CASCADE,
+    )],
+    indices = [Index("guestNumber")],
+)
+data class LineRow(
+    val guestNumber: Long,
+    val id: String,
+    val dishId: String,
+    val name: String,
+    val unitPrice: Long,
+    val quantity: Int,
+)
