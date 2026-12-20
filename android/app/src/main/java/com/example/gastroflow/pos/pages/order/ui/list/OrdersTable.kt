@@ -123,7 +123,7 @@ private fun SortHeading(
         interactionSource = remember { MutableInteractionSource() }, indication = null,
     ) { onSort(column) }, verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (column == OrderColumn.Amount) Arrangement.End else Arrangement.Start) {
-        Heading(title)
+        Heading(title, Modifier.weight(1f, fill = false))
         if (sort?.column == column) {
             val descending = sort.direction == Direction.Descending
             Icon(painterResource(R.drawable.ic_down_small_fill),
@@ -135,7 +135,7 @@ private fun SortHeading(
 
 @Composable
 private fun Heading(label: String, modifier: Modifier = Modifier) {
-    Text(label, modifier, style = Theme.typography.labelSmall.copy(fontSize = 14.sp),
+    Text(label, modifier, style = Theme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
         color = Theme.color.fontDisabled)
 }
 
@@ -187,7 +187,8 @@ internal fun OrderDetails(order: Order, dismiss: () -> Unit) {
                     else order.paymentStatus.label
                 Cell("${order.status.label} · $payment")
                 for (guest in order.guests.filter { it.count > 0 }) {
-                    Heading("Гость ${guest.number}")
+                    Text("Гость ${guest.number}", style = Theme.typography.labelSmall.copy(fontSize = 14.sp),
+                        color = Theme.color.fontDisabled)
                     for (line in guest.lines) {
                         Row {
                             Cell("${line.name} × ${line.quantity}", Modifier.weight(1f))
