@@ -1,6 +1,11 @@
 package com.example.gastroflow.pos.entities.order.data
 
 import androidx.room.withTransaction
+import com.example.gastroflow.pos.database.tables.PaymentRow
+import com.example.gastroflow.pos.entities.order.model.PaymentRequest
+import com.example.gastroflow.pos.entities.order.model.Receipt
+import com.example.gastroflow.pos.entities.order.model.Settlement
+import com.example.gastroflow.pos.entities.order.model.settle
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.database.dao.GuestWithLines
 import com.example.gastroflow.pos.database.dao.OrderWithGuests
@@ -30,7 +35,7 @@ class OrderRepository(private val database: PosDatabase) {
     // между порциями не оставлял дубликатов и пропусков.
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun list(filter: OrderFilter, limit: StateFlow<Int>): Flow<OrderWindow> =
-        database.invalidationTracker.createFlow("orders", "guests", "order_lines").flatMapLatest {
+        database.invalidationTracker.createFlow("orders", "guests", "order_lines", "payments").flatMapLatest {
             flow {
                 var loaded = emptyList<Order>()
                 limit.collect { target ->
@@ -48,6 +53,7 @@ class OrderRepository(private val database: PosDatabase) {
         val row = order
         val sorted = guests.sortedBy { it.guest.number }
         return Order(
+            receipts = payments.sortedBy { it.id }.map { Receipt(it.guest, it.cash, it.card, it.discount) },
             kitchenChanges = row.kitchenBaseline != null,
             number = row.id, createdAt = row.createdAt, employee = row.employee,
             status = OrderStatus.valueOf(row.status), payment = row.payment?.let(Payment::valueOf),
@@ -59,9 +65,30 @@ class OrderRepository(private val database: PosDatabase) {
         )
     }
 
+    suspend fun pay(expected: Order, request: PaymentRequest): Settlement? = database.withTransaction {
+        val current = dao.read(expected.number) ?: return@withTransaction null
+        val order = current.toModel()
+        if (order != expected) return@withTransaction null
+        val result = order.settle(request) ?: return@withTransaction null
+        val now = System.currentTimeMillis()
+        with(result.receipt) {
+            dao.insertPayment(PaymentRow(orderId = order.number, guest = guest, cash = cash,
+                card = card, received = request.received, discount = discount, createdAt = now))
+        }
+        dao.updateOrder(current.order.copy(
+            status = result.status.name,
+            payment = result.method.name,
+            paymentStatus = if (result.complete) PaymentStatus.Paid.name else PaymentStatus.Partial.name,
+            partialPaid = result.totalPaid.takeUnless { result.complete },
+            closedAt = now.takeIf { result.status.historical },
+        ))
+        result
+    }
+
     suspend fun finish(id: Int, cancel: Boolean) = database.withTransaction {
         val row = dao.findOrder(id) ?: return@withTransaction
         if (row.closedAt != null || row.paymentStatus == PaymentStatus.Paid.name) return@withTransaction
+        if (cancel && row.paymentStatus == PaymentStatus.Partial.name) return@withTransaction
         if (!cancel && row.kitchenBaseline == null &&
             row.status != OrderStatus.Open.name && row.status != OrderStatus.Placed.name) {
             return@withTransaction
@@ -141,13 +168,25 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
             )
         }
         if (row.paymentStatus == PaymentStatus.Partial.name && row.partialPaid != null) {
-            val total = dao.total(orderId)
+            val current = requireNotNull(dao.read(orderId))
+            val totals = current.guests.associate { group ->
+                group.guest.label to group.rows.sumOf { it.quantity * it.unitPrice }
+            }
+            val covered = current.payments.groupBy { it.guest }.mapValues { (_, rows) ->
+                rows.sumOf { it.cash + it.card + it.discount }
+            }
+            if (covered.any { (guest, amount) -> (totals[guest] ?: 0L) < amount }) throw BelowPaidAmount()
+            val total = totals.values.sum() - current.payments.sumOf { it.discount }
             if (total < row.partialPaid) throw BelowPaidAmount()
             if (total == row.partialPaid) {
                 val issued = updated.status == OrderStatus.Issued.name
                 updated = updated.copy(
                     paymentStatus = PaymentStatus.Paid.name, partialPaid = null,
-                    status = if (issued) OrderStatus.Closed.name else updated.status,
+                    status = when (updated.status) {
+                        OrderStatus.Issued.name -> OrderStatus.Closed.name
+                        OrderStatus.Open.name -> OrderStatus.Placed.name
+                        else -> updated.status
+                    },
                     closedAt = if (issued) System.currentTimeMillis() else null,
                 )
             }

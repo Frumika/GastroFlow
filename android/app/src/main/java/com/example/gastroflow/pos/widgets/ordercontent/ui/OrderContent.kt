@@ -45,6 +45,12 @@ fun OrderContent(order: Order, totalLabel: String, modifier: Modifier = Modifier
                 }
             }
         }
+        if (order.discount > 0) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                Text("Скидка", Modifier.weight(1f), color = colors.fontDisabled, style = Theme.typography.labelSmall)
+                Text("−${order.discount.money()}", color = colors.fontPositive, style = Theme.typography.labelSmall)
+            }
+        }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("Итого", Modifier.weight(1f), style = title, color = colors.fontTertiary)

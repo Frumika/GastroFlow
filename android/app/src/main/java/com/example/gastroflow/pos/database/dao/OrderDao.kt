@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
 import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
 import com.example.gastroflow.pos.database.tables.OrderRow
+import com.example.gastroflow.pos.database.tables.PaymentRow
 import kotlinx.coroutines.flow.Flow
 
 data class GuestWithLines(
@@ -17,10 +18,19 @@ data class OrderWithGuests(
     @Embedded val order: OrderRow,
     @Relation(parentColumn = "id", entityColumn = "orderId", entity = GuestRow::class)
     val guests: List<GuestWithLines>,
+    @Relation(parentColumn = "id", entityColumn = "orderId")
+    val payments: List<PaymentRow>,
 )
 
 @Dao
 abstract class OrderDao {
+    @Insert
+    abstract suspend fun insertPayment(payment: PaymentRow)
+
+    @Transaction
+    @Query("SELECT * FROM orders WHERE id = :id")
+    abstract suspend fun read(id: Int): OrderWithGuests?
+
     @Transaction
     @Query("SELECT * FROM orders WHERE id = :id")
     abstract fun observe(id: Int): Flow<OrderWithGuests?>
@@ -34,10 +44,6 @@ abstract class OrderDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM guests JOIN order_lines ON guestNumber = number WHERE orderId = :id)")
     abstract suspend fun hasItems(id: Int): Boolean
-
-    @Query("""SELECT COALESCE(SUM(unitPrice * quantity), 0) FROM guests
-        JOIN order_lines ON guestNumber = number WHERE orderId = :id""")
-    abstract suspend fun total(id: Int): Long
 
     // Сравниваем блюда по гостям и количеству. UUID строки меняется при повторном добавлении.
     @Query("""

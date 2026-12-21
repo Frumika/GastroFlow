@@ -84,7 +84,11 @@ class OrderViewModel(
                     state.update { it.copy(editing = id, loading = true) }
                 }
             }
-            is OrderAction.OpenPayment -> state.update { it.copy(paymentOrder = action.number) }
+            is OrderAction.OpenPayment -> state.update {
+                it.copy(paymentOrder = action.number, payByGuest = action.byGuest)
+            }
+            is OrderAction.AcceptPayment -> acceptPayment(action)
+            OrderAction.ClearPaymentNotice -> state.update { it.copy(paymentNotice = null) }
             OrderAction.ClosePayment -> state.update { it.copy(paymentOrder = null) }
             OrderAction.ClearBalanceWarning -> state.update { it.copy(balanceWarning = false) }
             is OrderAction.ShowDetails -> state.update { it.copy(details = action.number) }
@@ -121,6 +125,27 @@ class OrderViewModel(
             is OrderAction.Change -> write { editor?.change(action.id, action.delta) }
             is OrderAction.Remove -> write { editor?.remove(action.id) }
             OrderAction.Retry -> load()
+        }
+    }
+
+    private fun acceptPayment(action: OrderAction.AcceptPayment) {
+        val number = action.order.number
+        if (state.value.paying || state.value.paymentOrder != number) return
+        state.update { it.copy(paying = true) }
+        write {
+            try {
+                val result = orders.pay(action.order, action.request)
+                if (state.value.paymentOrder != number) return@write
+                if (result?.complete == true) resetSessionUi()
+                val message = when {
+                    result == null -> "Счёт изменился. Проверьте сумму перед оплатой"
+                    result.complete -> "Заказ № $number оплачен"
+                    else -> "Оплата гостя ${action.request.guest} принята"
+                }
+                state.update { it.copy(paymentNotice = message) }
+            } finally {
+                state.update { it.copy(paying = false) }
+            }
         }
     }
 

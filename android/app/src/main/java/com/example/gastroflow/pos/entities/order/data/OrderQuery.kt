@@ -44,8 +44,9 @@ internal fun OrderFilter.queryBatch(limit: Int, offset: Int): SimpleSQLiteQuery 
             WHEN 'Cooking' THEN 2 WHEN 'Ready' THEN 3 WHEN 'Issued' THEN 4
             WHEN 'Closed' THEN 5 WHEN 'Cancelled' THEN 6 ELSE 7 END"""
         OrderColumn.Amount -> """(CASE status WHEN 'Cancelled' THEN 0 WHEN 'Refund' THEN -1 ELSE 1 END) *
-            COALESCE((SELECT SUM(l.unitPrice * l.quantity) FROM guests g
-            JOIN order_lines l ON l.guestNumber = g.number WHERE g.orderId = o.id), 0)"""
+            (COALESCE((SELECT SUM(l.unitPrice * l.quantity) FROM guests g
+            JOIN order_lines l ON l.guestNumber = g.number WHERE g.orderId = o.id), 0)
+            - COALESCE((SELECT SUM(discount) FROM payments WHERE orderId = o.id), 0))"""
         null -> null
     }
     val direction = if (sort?.direction == Direction.Ascending) "ASC" else "DESC"

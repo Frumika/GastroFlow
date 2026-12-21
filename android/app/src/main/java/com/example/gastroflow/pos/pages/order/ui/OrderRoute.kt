@@ -12,6 +12,7 @@ import com.example.gastroflow.pos.pages.order.model.OrderViewModel
 import com.example.gastroflow.pos.pages.order.ui.details.ActiveOrderDetailsScreen
 import com.example.gastroflow.pos.pages.order.ui.details.HistoryOrderDetailsScreen
 import com.example.gastroflow.pos.pages.order.ui.list.OrdersScreen
+import com.example.gastroflow.pos.pages.order.ui.payment.PaymentScreen
 import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 import com.example.gastroflow.pos.shared.ui.notifier.NoticeType
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,10 +30,15 @@ fun OrderRoute(viewModel: OrderViewModel, employee: String, history: Boolean) {
         }
     }
     BackHandler(enabled = state.editing != null) { viewModel.resetSessionUi() }
-    val closePayment = { viewModel.handle(OrderAction.ClosePayment) }
+    LaunchedEffect(state.paymentNotice) {
+        state.paymentNotice?.let {
+            notifier.show(it)
+            viewModel.handle(OrderAction.ClearPaymentNotice)
+        }
+    }
     if (state.loading || state.error != null || state.editing != null) {
         if (state.paymentOrder != null && state.paymentOrder == state.editing && state.error == null) {
-            PaymentPlaceholder(state.order, closePayment)
+            PaymentScreen(state.order, state.payByGuest, state.paying, viewModel::handle)
         } else OrderScreen(state, viewModel::handle)
     } else key(history) {
         var filter by rememberSaveable { mutableStateOf(OrderFilter(history)) }
@@ -51,7 +57,10 @@ fun OrderRoute(viewModel: OrderViewModel, employee: String, history: Boolean) {
             }
         }
         val payment = state.paymentOrder?.let { number ->
-            detail?.takeIf { it.number == number } ?: window?.rows?.find { it.number == number }
+            if (detail?.number == number) detail else key(number) {
+                val paymentSource = remember { viewModel.observeDetails(number) }
+                paymentSource.collectAsStateWithLifecycle(window?.rows?.find { it.number == number }).value
+            }
         }
         val close = { viewModel.handle(OrderAction.CloseDetails) }
         LaunchedEffect(detail?.status, history) {
@@ -59,7 +68,7 @@ fun OrderRoute(viewModel: OrderViewModel, employee: String, history: Boolean) {
         }
         BackHandler(enabled = detail != null, onBack = close)
         when {
-            payment != null -> PaymentPlaceholder(payment, closePayment)
+            payment != null -> PaymentScreen(payment, state.payByGuest, state.paying, viewModel::handle)
             detail == null || detail.status.historical != history -> listState.SaveableStateProvider("orders") {
                 OrdersScreen(window, filter, employees,
                     onFilter = { filter = it },

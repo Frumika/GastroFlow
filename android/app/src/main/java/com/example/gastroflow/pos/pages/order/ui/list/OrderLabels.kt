@@ -44,8 +44,8 @@ internal val OrderType.label get() = if (this == OrderType.Takeaway) "С соб�
 internal val Order.location get() = if (type == OrderType.DineIn) "В зале · Стол $tableNumber" else type.label
 internal val Order.amount get() = when (status) {
     OrderStatus.Cancelled -> 0L.money()
-    OrderStatus.Refund -> "−" + total.money()
-    else -> total.money()
+    OrderStatus.Refund -> "−" + netTotal.money()
+    else -> netTotal.money()
 }
 
 @Composable

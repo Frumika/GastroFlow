@@ -54,14 +54,18 @@ data class Order(
     val closedAt: Long? = null,
     val partialPaid: Long? = null,
     val kitchenChanges: Boolean = false,
+    val receipts: List<Receipt> = emptyList(),
 ) {
     val canEdit get() = !status.historical && paymentStatus != PaymentStatus.Paid
+    val canCancel get() = canEdit && paymentStatus == PaymentStatus.Unpaid
     val canSendToKitchen get() = !status.historical && count > 0 &&
         (status == OrderStatus.Open || status == OrderStatus.Placed || kitchenChanges)
+    val discount get() = receipts.sumOf { it.discount }
+    val netTotal get() = total - discount
     val balance: Long? get() = when {
         !canEdit -> null
-        paymentStatus == PaymentStatus.Partial -> partialPaid?.let { (total - it).coerceAtLeast(0L) }
-        else -> total
+        paymentStatus == PaymentStatus.Partial -> partialPaid?.let { (netTotal - it).coerceAtLeast(0L) }
+        else -> netTotal
     }
 
     val canSplit get() = guests.size >= 2 && guests.all { it.lines.isNotEmpty() }

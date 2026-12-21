@@ -8,6 +8,8 @@ import com.example.gastroflow.pos.entities.order.model.OrderColumn
 import com.example.gastroflow.pos.entities.order.model.OrderFilter
 import com.example.gastroflow.pos.entities.order.model.OrderStatus
 import com.example.gastroflow.pos.entities.order.model.OrderType
+import com.example.gastroflow.pos.entities.order.model.Payment
+import com.example.gastroflow.pos.entities.order.model.PaymentRequest
 import com.example.gastroflow.pos.entities.order.model.PaymentStatus
 import java.time.LocalDate
 import java.util.UUID
@@ -22,6 +24,41 @@ import org.junit.Test
 
 class OrderDatabaseTest {
     private suspend fun OrderRepository.current(id: Int = 148) = requireNotNull(observe(id).first())
+
+    @Test
+    fun guestPaymentsAreAtomicAndRejectStaleRequests() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val store = OrderRepository(db)
+            val id = store.create("Кассир")
+            val editor = store.editor(id)
+            editor.add("tea", "Чай", 15_000)
+            editor.addGuest()
+            editor.add("cake", "Торт", 25_000)
+            val initial = store.current(id)
+            val request = PaymentRequest(1, 1_500, Payment.Card, 0)
+            assertEquals(false, store.pay(initial, request)?.complete)
+            assertEquals(null, store.pay(initial, request))
+            val partial = OrderRepository(db).current(id)
+            assertEquals(25_000L, partial.balance)
+            assertEquals(13_500L, partial.partialPaid)
+            assertEquals(null, store.pay(partial, request))
+            store.finish(id, cancel = true)
+            assertEquals(partial, store.current(id))
+            assertEquals(true, runCatching { editor.remove(initial.guests.first().lines.single().id) }.isFailure)
+            val rest = PaymentRequest(null, 0, Payment.Cash, 30_000)
+            assertEquals(true, store.pay(partial, rest)?.complete)
+            val paid = store.current(id)
+            assertEquals(Payment.Mixed, paid.payment)
+            assertEquals(PaymentStatus.Paid, paid.paymentStatus)
+            assertEquals(38_500, paid.netTotal)
+            assertEquals(2, paid.receipts.size)
+            assertEquals(null, store.pay(paid, rest))
+        } finally {
+            db.close()
+        }
+    }
 
     @Test
     fun kitchenChangesSurviveReopeningAndUndoRestoresPreviousStage() = runBlocking {

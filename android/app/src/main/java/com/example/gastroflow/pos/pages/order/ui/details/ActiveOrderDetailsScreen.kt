@@ -21,7 +21,6 @@ import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton
 import com.example.gastroflow.pos.shared.ui.button.ButtonType
-import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 
 @Composable
 internal fun ActiveOrderDetailsScreen(order: Order, onAction: (OrderAction) -> Unit) {
@@ -55,7 +54,6 @@ private fun FulfillmentButton(order: Order, onAction: (OrderAction) -> Unit, mod
 
 @Composable
 private fun PaymentCard(order: Order, onAction: (OrderAction) -> Unit) {
-    val notifier = LocalNotifier.current
     val colors = Theme.color
     DetailsCard {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -72,8 +70,8 @@ private fun PaymentCard(order: Order, onAction: (OrderAction) -> Unit) {
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AppButton("Отменить заказ", { onAction(OrderAction.CancelOrder) },
-                Modifier.weight(.45f).heightIn(min = 54.dp), type = ButtonType.Accent, size = ComponentSize.Small)
-            AppButton("Разделить счёт", { notifier.show("Разделение счёта пока в разработке") },
+                Modifier.weight(.45f).heightIn(min = 54.dp), type = ButtonType.Accent, enabled = order.canCancel, size = ComponentSize.Small)
+            AppButton("Разделить счёт", { onAction(OrderAction.OpenPayment(order.number, byGuest = true)) },
                 Modifier.weight(.55f).heightIn(min = 54.dp), enabled = order.canSplit,
                 type = ButtonType.Neutral, size = ComponentSize.Small)
         }

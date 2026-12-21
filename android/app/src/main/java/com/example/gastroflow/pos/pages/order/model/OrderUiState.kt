@@ -4,6 +4,7 @@ import com.example.gastroflow.pos.entities.menu.model.Dish
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderType
+import com.example.gastroflow.pos.entities.order.model.PaymentRequest
 
 const val HITS = "Хиты"
 const val ALL = "Все"
@@ -13,6 +14,9 @@ data class OrderUiState(
     val editing: Int? = null,
     val details: Int? = null,
     val paymentOrder: Int? = null,
+    val payByGuest: Boolean = false,
+    val paying: Boolean = false,
+    val paymentNotice: String? = null,
     val balanceWarning: Boolean = false,
     val pendingGuestRemoval: Guest? = null,
     val dishes: List<Dish> = emptyList(),
@@ -45,7 +49,9 @@ data class OrderUiState(
 }
 
 sealed interface OrderAction {
-    data class OpenPayment(val number: Int) : OrderAction
+    data class OpenPayment(val number: Int, val byGuest: Boolean = false) : OrderAction
+    data class AcceptPayment(val order: Order, val request: PaymentRequest) : OrderAction
+    data object ClearPaymentNotice : OrderAction
     data object ClosePayment : OrderAction
     data object SendToKitchen : OrderAction
     data object CancelOrder : OrderAction

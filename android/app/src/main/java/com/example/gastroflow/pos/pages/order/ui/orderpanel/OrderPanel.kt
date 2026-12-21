@@ -194,7 +194,6 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit)
 
 @Composable
 private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
-    val notifier = LocalNotifier.current
     Column(
         Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -202,7 +201,7 @@ private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Итого · ${order.count} шт.", Modifier.weight(1f), color = Theme.color.fontTertiary,
                 style = Theme.typography.labelLarge)
-            Text(order.total.money(), color = Theme.color.fontTertiary,
+            Text(order.netTotal.money(), color = Theme.color.fontTertiary,
                 style = Theme.typography.labelLarge.copy(fontSize = 30.sp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -215,8 +214,8 @@ private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AppButton("Отменить", { onAction(OrderAction.CancelOrder) },
                 Modifier.weight(0.42f).heightIn(min = 60.dp),
-                type = ButtonType.Accent, size = ComponentSize.Small)
-            AppButton("Разделить счёт", { notifier.show("Разделение счёта пока в разработке") },
+                type = ButtonType.Accent, enabled = order.canCancel, size = ComponentSize.Small)
+            AppButton("Разделить счёт", { onAction(OrderAction.OpenPayment(order.number, byGuest = true)) },
                 Modifier.weight(0.58f).heightIn(min = 60.dp), enabled = order.canSplit,
                 type = ButtonType.Secondary, size = ComponentSize.Small)
             OrderActionsMenu(order.selected) { onAction(OrderAction.RemoveGuest(order.selected)) }
