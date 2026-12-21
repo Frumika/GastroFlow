@@ -39,9 +39,15 @@ class OrderDetailsTest {
     }
 
     @Test
-    fun onlyNewAndPlacedOrdersCanBeSentToTheKitchen() {
+    fun initialAndRepeatedKitchenSubmissionsRequireItems() {
         assertEquals(listOf(OrderStatus.Open, OrderStatus.Placed),
             OrderStatus.entries.filter { order.copy(status = it).canSendToKitchen })
+        assertFalse(order.copy(guests = emptyList()).canSendToKitchen)
+        val changed = order.copy(status = OrderStatus.Cooking, kitchenChanges = true)
+        assertTrue(changed.canSendToKitchen)
+        assertEquals(OrderStatus.Cooking, changed.nextStatus)
+        assertFalse(changed.copy(guests = emptyList()).canSendToKitchen)
+        assertEquals(OrderStatus.Ready, changed.copy(kitchenChanges = false).nextStatus)
     }
 
     @Test

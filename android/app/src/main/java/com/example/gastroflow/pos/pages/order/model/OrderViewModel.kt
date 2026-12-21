@@ -70,7 +70,7 @@ class OrderViewModel(
     fun resetSessionUi() {
         creating?.cancel()
         state.update {
-            it.copy(editing = null, details = null, loading = it.loading && it.editing == null, search = "",
+            it.copy(editing = null, details = null, paymentOrder = null, loading = it.loading && it.editing == null, search = "",
                 category = HITS, promotedCategories = emptyList(), pendingGuestRemoval = null)
         }
     }
@@ -84,6 +84,8 @@ class OrderViewModel(
                     state.update { it.copy(editing = id, loading = true) }
                 }
             }
+            is OrderAction.OpenPayment -> state.update { it.copy(paymentOrder = action.number) }
+            OrderAction.ClosePayment -> state.update { it.copy(paymentOrder = null) }
             OrderAction.ClearBalanceWarning -> state.update { it.copy(balanceWarning = false) }
             is OrderAction.ShowDetails -> state.update { it.copy(details = action.number) }
             OrderAction.CloseDetails -> state.update { it.copy(details = null) }

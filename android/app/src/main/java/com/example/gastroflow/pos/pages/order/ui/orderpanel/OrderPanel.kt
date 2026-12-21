@@ -206,10 +206,10 @@ private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
                 style = Theme.typography.labelLarge.copy(fontSize = 30.sp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (order.canSendToKitchen) AppButton("На кухню", { onAction(OrderAction.SendToKitchen) },
-                Modifier.weight(0.44f).heightIn(min = 64.dp), enabled = order.count > 0,
+            AppButton("На кухню", { onAction(OrderAction.SendToKitchen) },
+                Modifier.weight(0.44f).heightIn(min = 64.dp), enabled = order.canSendToKitchen,
                 size = ComponentSize.Small, type = ButtonType.Secondary)
-            AppButton("Оплатить", { notifier.show("Оплата пока в разработке") },
+            AppButton("Оплатить", { onAction(OrderAction.OpenPayment(order.number)) },
                 Modifier.weight(0.56f), enabled = order.count > 0, size = ComponentSize.Large)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

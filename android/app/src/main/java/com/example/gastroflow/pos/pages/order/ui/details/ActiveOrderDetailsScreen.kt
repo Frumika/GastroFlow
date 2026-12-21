@@ -43,7 +43,7 @@ internal fun ActiveOrderDetailsScreen(order: Order, onAction: (OrderAction) -> U
 private fun FulfillmentButton(order: Order, onAction: (OrderAction) -> Unit, modifier: Modifier) {
     val label = when (order.status) {
         OrderStatus.Open, OrderStatus.Placed -> "На кухню"
-        OrderStatus.Cooking -> "Готов"
+        OrderStatus.Cooking -> if (order.kitchenChanges) "На кухню" else "Готов"
         OrderStatus.Ready -> "Выдать"
         OrderStatus.Issued -> "Выдан"
         else -> return
@@ -66,7 +66,7 @@ private fun PaymentCard(order: Order, onAction: (OrderAction) -> Unit) {
         HorizontalDivider(Modifier.padding(vertical = 18.dp), color = colors.graphicDisabled)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FulfillmentButton(order, onAction, Modifier.weight(.45f))
-            AppButton("Оплатить", { notifier.show("Оплата пока в разработке") },
+            AppButton("Оплатить", { onAction(OrderAction.OpenPayment(order.number)) },
                 Modifier.weight(.55f).heightIn(min = 56.dp), size = ComponentSize.Small)
         }
         Spacer(Modifier.height(12.dp))

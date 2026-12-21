@@ -12,6 +12,7 @@ data class OrderUiState(
     val order: Order = Order(emptyList(), 1),
     val editing: Int? = null,
     val details: Int? = null,
+    val paymentOrder: Int? = null,
     val balanceWarning: Boolean = false,
     val pendingGuestRemoval: Guest? = null,
     val dishes: List<Dish> = emptyList(),
@@ -44,6 +45,8 @@ data class OrderUiState(
 }
 
 sealed interface OrderAction {
+    data class OpenPayment(val number: Int) : OrderAction
+    data object ClosePayment : OrderAction
     data object SendToKitchen : OrderAction
     data object CancelOrder : OrderAction
     data class Create(val employee: String) : OrderAction

@@ -24,6 +24,43 @@ class OrderDatabaseTest {
     private suspend fun OrderRepository.current(id: Int = 148) = requireNotNull(observe(id).first())
 
     @Test
+    fun kitchenChangesSurviveReopeningAndUndoRestoresPreviousStage() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val store = OrderRepository(db)
+            store.initialize()
+            for (id in listOf(145, 140, 141)) {
+                val editor = store.editor(id)
+                val before = store.current(id)
+                assertEquals(false, before.canSendToKitchen)
+                editor.addGuest()
+                editor.select(1)
+                assertEquals(false, store.current(id).canSendToKitchen)
+                val line = before.guests.first().lines.first()
+                editor.change(line.id, 1)
+                assertEquals(true, store.current(id).canSendToKitchen)
+                editor.change(line.id, -1)
+                assertEquals(before.status, store.current(id).status)
+                assertEquals(false, store.current(id).canSendToKitchen)
+                editor.add("tea", "Чай", 15_000)
+                val changed = OrderRepository(db).current(id)
+                assertEquals(true, changed.canSendToKitchen)
+                assertEquals(OrderStatus.Cooking, changed.status)
+                store.finish(id, cancel = false)
+                val sent = store.current(id)
+                assertEquals(OrderStatus.Cooking, sent.status)
+                assertEquals(false, sent.canSendToKitchen)
+                assertEquals(before.count + 1, sent.count)
+                store.advance(changed)
+                assertEquals(OrderStatus.Cooking, store.current(id).status)
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun detailActionsRespectPaymentAndPreparation() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()

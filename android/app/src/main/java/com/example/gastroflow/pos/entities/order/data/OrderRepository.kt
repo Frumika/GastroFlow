@@ -48,6 +48,7 @@ class OrderRepository(private val database: PosDatabase) {
         val row = order
         val sorted = guests.sortedBy { it.guest.number }
         return Order(
+            kitchenChanges = row.kitchenBaseline != null,
             number = row.id, createdAt = row.createdAt, employee = row.employee,
             status = OrderStatus.valueOf(row.status), payment = row.payment?.let(Payment::valueOf),
             paymentStatus = PaymentStatus.valueOf(row.paymentStatus),
@@ -61,7 +62,8 @@ class OrderRepository(private val database: PosDatabase) {
     suspend fun finish(id: Int, cancel: Boolean) = database.withTransaction {
         val row = dao.findOrder(id) ?: return@withTransaction
         if (row.closedAt != null || row.paymentStatus == PaymentStatus.Paid.name) return@withTransaction
-        if (!cancel && row.status != OrderStatus.Open.name && row.status != OrderStatus.Placed.name) {
+        if (!cancel && row.kitchenBaseline == null &&
+            row.status != OrderStatus.Open.name && row.status != OrderStatus.Placed.name) {
             return@withTransaction
         }
         if (!dao.hasItems(id)) {
@@ -69,6 +71,7 @@ class OrderRepository(private val database: PosDatabase) {
             return@withTransaction
         }
         dao.updateOrder(row.copy(
+            kitchenBaseline = null, statusBeforeEdit = null,
             status = if (cancel) OrderStatus.Cancelled.name else OrderStatus.Cooking.name,
             closedAt = if (cancel) System.currentTimeMillis() else null,
         ))
@@ -99,10 +102,10 @@ class OrderRepository(private val database: PosDatabase) {
     suspend fun advance(order: Order) = database.withTransaction {
         val row = dao.findOrder(order.number) ?: return@withTransaction
         if (row.status != order.status.name || row.paymentStatus != order.paymentStatus.name) return@withTransaction
-        if (order.canSendToKitchen && !dao.hasItems(order.number)) return@withTransaction
+        if (order.kitchenChanges != (row.kitchenBaseline != null) || !dao.hasItems(order.number)) return@withTransaction
         val next = order.nextStatus ?: return@withTransaction
         dao.updateOrder(row.copy(
-            status = next.name,
+            status = next.name, kitchenBaseline = null, statusBeforeEdit = null,
             closedAt = if (next.historical) System.currentTimeMillis() else null,
         ))
     }
@@ -113,22 +116,43 @@ internal class BelowPaidAmount : IllegalStateException()
 class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
     private val dao = database.order()
 
+    private suspend fun kitchenSnapshot(row: OrderRow): String {
+        val destination = if (row.takeaway) "takeaway" else "table-${row.tableNumber}"
+        return "$destination|${dao.kitchenItems(orderId)}"
+    }
+
     // Проверяем сохранённое состояние в той же транзакции, что и изменение.
-    private suspend fun <T> edit(block: suspend () -> T): T? = database.withTransaction {
+    private suspend fun <T> edit(affectsKitchen: Boolean = true, block: suspend () -> T): T? = database.withTransaction {
         val row = dao.findOrder(orderId) ?: return@withTransaction null
         if (row.closedAt != null || row.paymentStatus == PaymentStatus.Paid.name) return@withTransaction null
+        val track = affectsKitchen && row.status in listOf(
+            OrderStatus.Cooking.name, OrderStatus.Ready.name, OrderStatus.Issued.name,
+        )
+        val baseline = if (track) row.kitchenBaseline ?: kitchenSnapshot(row) else null
         val result = block()
+        var updated = requireNotNull(dao.findOrder(orderId))
+        if (baseline != null) {
+            val changed = kitchenSnapshot(updated) != baseline
+            val original = row.statusBeforeEdit ?: row.status
+            updated = updated.copy(
+                status = if (changed) OrderStatus.Cooking.name else original,
+                kitchenBaseline = baseline.takeIf { changed },
+                statusBeforeEdit = original.takeIf { changed },
+            )
+        }
         if (row.paymentStatus == PaymentStatus.Partial.name && row.partialPaid != null) {
             val total = dao.total(orderId)
             if (total < row.partialPaid) throw BelowPaidAmount()
             if (total == row.partialPaid) {
-                dao.updateOrder(requireNotNull(dao.findOrder(orderId)).copy(
+                val issued = updated.status == OrderStatus.Issued.name
+                updated = updated.copy(
                     paymentStatus = PaymentStatus.Paid.name, partialPaid = null,
-                    status = if (row.status == OrderStatus.Issued.name) OrderStatus.Closed.name else row.status,
-                    closedAt = if (row.status == OrderStatus.Issued.name) System.currentTimeMillis() else null,
-                ))
+                    status = if (issued) OrderStatus.Closed.name else updated.status,
+                    closedAt = if (issued) System.currentTimeMillis() else null,
+                )
             }
         }
+        if (updated != row) dao.updateOrder(updated)
         result
     }
 
@@ -149,8 +173,8 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
 
     suspend fun selectType(type: OrderType) = edit { dao.setTakeaway(orderId, type == OrderType.Takeaway) }
     suspend fun selectTable(number: Int) = edit { dao.selectTable(orderId, number) }
-    suspend fun addGuest() = edit { dao.addGuest(orderId) }
-    suspend fun select(number: Long) = edit { dao.select(orderId, number) }
+    suspend fun addGuest() = edit(affectsKitchen = false) { dao.addGuest(orderId) }
+    suspend fun select(number: Long) = edit(affectsKitchen = false) { dao.select(orderId, number) }
     suspend fun remove(id: String) = edit { dao.remove(orderId, id) }
 
     suspend fun add(dishId: String, name: String, price: Long) = edit {

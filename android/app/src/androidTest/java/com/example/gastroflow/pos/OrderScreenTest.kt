@@ -8,6 +8,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import com.example.gastroflow.pos.entities.menu.model.Dish
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.Order
+import com.example.gastroflow.pos.entities.order.model.OrderStatus
 import com.example.gastroflow.pos.entities.order.model.OrderLine
 import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.pages.order.model.OrderAction
@@ -34,6 +35,8 @@ class OrderScreenTest {
         }
         val pay = compose.onNodeWithText("Оплатить")
         val split = compose.onNodeWithText("Разделить счёт")
+        val kitchen = compose.onNodeWithText("На кухню")
+        kitchen.assertIsNotEnabled()
         pay.assertIsNotEnabled()
         split.assertIsNotEnabled()
         compose.runOnIdle { order.value = Order(listOf(filled, empty.copy(number = 2)), 1) }
@@ -41,6 +44,11 @@ class OrderScreenTest {
         split.assertIsNotEnabled()
         compose.runOnIdle { order.value = Order(listOf(filled, filled.copy(number = 2)), 1) }
         split.assertIsEnabled()
+        kitchen.assertIsEnabled()
+        compose.runOnIdle { order.value = order.value.copy(status = OrderStatus.Ready) }
+        kitchen.assertIsDisplayed().assertIsNotEnabled()
+        compose.runOnIdle { order.value = order.value.copy(status = OrderStatus.Cooking, kitchenChanges = true) }
+        kitchen.assertIsEnabled()
     }
 
     @Test

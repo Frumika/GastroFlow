@@ -39,6 +39,18 @@ abstract class OrderDao {
         JOIN order_lines ON guestNumber = number WHERE orderId = :id""")
     abstract suspend fun total(id: Int): Long
 
+    // Сравниваем блюда по гостям и количеству. UUID строки меняется при повторном добавлении.
+    @Query("""
+        SELECT COALESCE(group_concat(label || ':' || hex(dishId) || ':' || qty, ','), '')
+        FROM (
+            SELECT g.label, l.dishId, SUM(l.quantity) AS qty
+            FROM guests g JOIN order_lines l ON l.guestNumber = g.number
+            WHERE g.orderId = :id
+            GROUP BY g.label, l.dishId ORDER BY g.label, l.dishId
+        )
+    """)
+    abstract suspend fun kitchenItems(id: Int): String
+
     @Query("SELECT * FROM orders WHERE id = :id")
     abstract suspend fun findOrder(id: Int): OrderRow?
 

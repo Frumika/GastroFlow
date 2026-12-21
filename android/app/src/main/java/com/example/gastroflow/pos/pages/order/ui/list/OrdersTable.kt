@@ -26,7 +26,6 @@ import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton
 import com.example.gastroflow.pos.shared.ui.button.ButtonType
-import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 import java.time.format.DateTimeFormatter
 
 private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
@@ -139,7 +138,6 @@ private fun Cell(label: String, modifier: Modifier = Modifier, color: Color = Th
 
 @Composable
 private fun Action(order: Order, onAction: (OrderAction) -> Unit) {
-    val notifier = LocalNotifier.current
     if (order.status == OrderStatus.Open && !order.canEdit) {
         Spacer(Modifier.width(172.dp))
         return
@@ -147,7 +145,8 @@ private fun Action(order: Order, onAction: (OrderAction) -> Unit) {
     val (label, type) = when (order.status) {
         OrderStatus.Open -> "Продолжить" to ButtonType.Warning
         OrderStatus.Placed -> "На кухню" to ButtonType.Secondary
-        OrderStatus.Cooking -> "Готов" to ButtonType.Positive
+        OrderStatus.Cooking -> if (order.kitchenChanges) "На кухню" to ButtonType.Secondary
+            else "Готов" to ButtonType.Positive
         OrderStatus.Ready -> "Выдать" to ButtonType.Secondary
         OrderStatus.Issued -> "Оплатить" to ButtonType.Secondary
         else -> return
@@ -155,7 +154,7 @@ private fun Action(order: Order, onAction: (OrderAction) -> Unit) {
     AppButton(label, {
         when (order.status) {
             OrderStatus.Open -> onAction(OrderAction.Resume(order))
-            OrderStatus.Issued -> notifier.show("Оплата пока в разработке")
+            OrderStatus.Issued -> onAction(OrderAction.OpenPayment(order.number))
             else -> onAction(OrderAction.Advance(order))
         }
     }, Modifier.width(172.dp).padding(start = 16.dp), size = ComponentSize.Small, type = type)

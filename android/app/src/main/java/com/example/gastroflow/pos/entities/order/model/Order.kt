@@ -53,9 +53,11 @@ data class Order(
     val paymentStatus: PaymentStatus = PaymentStatus.Unpaid,
     val closedAt: Long? = null,
     val partialPaid: Long? = null,
+    val kitchenChanges: Boolean = false,
 ) {
     val canEdit get() = !status.historical && paymentStatus != PaymentStatus.Paid
-    val canSendToKitchen get() = status == OrderStatus.Open || status == OrderStatus.Placed
+    val canSendToKitchen get() = !status.historical && count > 0 &&
+        (status == OrderStatus.Open || status == OrderStatus.Placed || kitchenChanges)
     val balance: Long? get() = when {
         !canEdit -> null
         paymentStatus == PaymentStatus.Partial -> partialPaid?.let { (total - it).coerceAtLeast(0L) }
@@ -71,7 +73,7 @@ data class Order(
 val Order.nextStatus: OrderStatus?
     get() = when (status) {
         OrderStatus.Open, OrderStatus.Placed -> OrderStatus.Cooking
-        OrderStatus.Cooking -> OrderStatus.Ready
+        OrderStatus.Cooking -> if (kitchenChanges) OrderStatus.Cooking else OrderStatus.Ready
         OrderStatus.Ready -> if (paymentStatus == PaymentStatus.Paid) OrderStatus.Closed else OrderStatus.Issued
         else -> null
     }

@@ -16,10 +16,11 @@ import com.example.gastroflow.pos.database.tables.OrderRow
 
 @Database(
     entities = [DishRow::class, GuestRow::class, LineRow::class, OrderRow::class],
-    version = 6,
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class PosDatabase : RoomDatabase() {

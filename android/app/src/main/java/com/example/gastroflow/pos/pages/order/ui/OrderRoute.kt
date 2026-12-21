@@ -29,8 +29,11 @@ fun OrderRoute(viewModel: OrderViewModel, employee: String, history: Boolean) {
         }
     }
     BackHandler(enabled = state.editing != null) { viewModel.resetSessionUi() }
+    val closePayment = { viewModel.handle(OrderAction.ClosePayment) }
     if (state.loading || state.error != null || state.editing != null) {
-        OrderScreen(state, viewModel::handle)
+        if (state.paymentOrder != null && state.paymentOrder == state.editing && state.error == null) {
+            PaymentPlaceholder(state.order, closePayment)
+        } else OrderScreen(state, viewModel::handle)
     } else key(history) {
         var filter by rememberSaveable { mutableStateOf(OrderFilter(history)) }
         val employees = if (history) viewModel.employees.collectAsStateWithLifecycle(emptyList()).value
@@ -47,12 +50,16 @@ fun OrderRoute(viewModel: OrderViewModel, employee: String, history: Boolean) {
                 source.collectAsStateWithLifecycle(window?.rows?.find { it.number == number }).value
             }
         }
+        val payment = state.paymentOrder?.let { number ->
+            detail?.takeIf { it.number == number } ?: window?.rows?.find { it.number == number }
+        }
         val close = { viewModel.handle(OrderAction.CloseDetails) }
         LaunchedEffect(detail?.status, history) {
             if (detail != null && detail.status.historical != history) close()
         }
         BackHandler(enabled = detail != null, onBack = close)
         when {
+            payment != null -> PaymentPlaceholder(payment, closePayment)
             detail == null || detail.status.historical != history -> listState.SaveableStateProvider("orders") {
                 OrdersScreen(window, filter, employees,
                     onFilter = { filter = it },
