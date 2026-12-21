@@ -13,6 +13,20 @@ import org.junit.Test
 class PaymentScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test fun paymentAndDiscountFollowSelectedGuest() {
+        val first = Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)))
+        val second = Guest(2, listOf(OrderLine("2", "cake", "Торт", 25_000)), "Мария Соколова")
+        val order = Order(listOf(first, second), 1)
+        compose.setContent { AppTheme { PaymentScreen(order, false, false) {} } }
+        compose.onNodeWithText("Гость 1").assertIsDisplayed()
+        compose.onNodeWithText("Мария Соколова").assertIsDisplayed()
+        compose.onNodeWithText("По гостям").performClick()
+        compose.onNodeWithText("Скидка для гостя 1").assertIsDisplayed()
+        compose.onNodeWithText("Мария Соколова").performClick()
+        compose.onNodeWithText("Скидка · Мария Соколова").performClick()
+        compose.onNode(hasText("Скидка · Мария Соколова") and hasAnyAncestor(isDialog())).assertIsDisplayed()
+    }
+
     @Test fun discountAndMixedPaymentRequireConfirmation() {
         val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 20_000)))), 1)
         val actions = mutableListOf<OrderAction>()

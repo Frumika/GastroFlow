@@ -153,7 +153,10 @@ class OrderViewModel(
                 val message = when {
                     result == null -> "Счёт изменился. Проверьте сумму перед оплатой"
                     result.complete -> "Заказ № $number оплачен"
-                    else -> "Оплата гостя ${action.request.guest} принята"
+                    else -> {
+                        val payer = action.order.guests.find { it.number == action.request.guest }
+                        payer?.let { "Оплата принята · ${it.displayName}" } ?: "Оплата принята"
+                    }
                 }
                 state.update { it.copy(paymentNotice = message) }
             } finally {

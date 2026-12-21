@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.entities.order.model.Order
@@ -34,7 +35,8 @@ fun OrderContent(order: Order, totalLabel: String, modifier: Modifier = Modifier
                 item(key = "guest-${guest.number}") {
                     Row(Modifier.fillMaxWidth().background(colors.graphicQuadruple, RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        Text("Гость ${guest.number}", Modifier.weight(1f), style = Theme.typography.labelMedium,
+                        Text(guest.displayName, Modifier.weight(1f).padding(end = 8.dp),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, style = Theme.typography.labelMedium,
                             color = colors.fontTertiary)
                         Text(guest.total.money(), style = Theme.typography.labelMedium, color = colors.fontTertiary)
                     }

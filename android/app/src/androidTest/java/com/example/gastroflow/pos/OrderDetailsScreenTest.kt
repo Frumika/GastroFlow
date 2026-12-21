@@ -18,6 +18,31 @@ class OrderDetailsScreenTest {
     private val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)))), 1)
 
     @Test
+    fun activeAndHistoryShowNamedAndAnonymousGuests() {
+        val first = order.guests.single()
+        val second = Guest(2, listOf(OrderLine("2", "cake", "Торт", 25_000)), "Мария Соколова")
+        val current = order.copy(guests = listOf(first, second))
+        var history by mutableStateOf(false)
+        compose.setContent {
+            AppTheme {
+                AppNotifierHost {
+                    if (history) HistoryOrderDetailsScreen(current.copy(status = OrderStatus.Closed,
+                        paymentStatus = PaymentStatus.Paid, payment = Payment.Card, closedAt = 1L)) {}
+                    else ActiveOrderDetailsScreen(current) {}
+                }
+            }
+        }
+        fun checkGuests() {
+            compose.onNodeWithText("Гость 1").assertIsDisplayed()
+            compose.onNodeWithText("Мария Соколова").assertIsDisplayed()
+            compose.onNodeWithText("Гость 2").assertDoesNotExist()
+        }
+        checkGuests()
+        compose.runOnIdle { history = true }
+        checkGuests()
+    }
+
+    @Test
     fun fulfillmentRemainsAvailableRegardlessOfPayment() {
         var current by mutableStateOf(order)
         var action: OrderAction? = null

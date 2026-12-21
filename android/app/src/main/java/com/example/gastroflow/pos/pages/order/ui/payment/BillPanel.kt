@@ -7,6 +7,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.entities.order.model.*
@@ -39,7 +40,7 @@ internal fun Rule() {
 
 @Composable
 internal fun BillPanel(
-    order: Order, bills: List<GuestBill>, byGuest: Boolean, guest: Long?, base: Long, discount: Long,
+    order: Order, bills: List<GuestBill>, byGuest: Boolean, guest: Guest?, base: Long, discount: Long,
     modifier: Modifier, onMode: (Boolean) -> Unit, onGuest: (Long) -> Unit, onDiscount: () -> Unit,
 ) {
     val c = Theme.color
@@ -48,17 +49,18 @@ internal fun BillPanel(
         if (byGuest) Text("Выберите гостя для оплаты", style = Theme.typography.labelMedium, color = c.fontTertiary)
         val scroll = rememberLazyListState()
         LaunchedEffect(byGuest, order.receipts.size) {
-            val index = bills.indexOfFirst { it.guest.number == guest }
+            val index = bills.indexOfFirst { it.guest.number == guest?.number }
             scroll.scrollToItem(index.coerceAtLeast(0))
         }
         key(byGuest) {
             LazyColumn(Modifier.weight(1f), state = scroll, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(bills, key = { it.guest.number }) { bill ->
                     val person = bill.guest
-                    if (byGuest) GuestCard(bill, guest == person.number) { onGuest(person.number) }
+                    if (byGuest) GuestCard(bill, guest?.number == person.number) { onGuest(person.number) }
                     else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row {
-                            Text("Гость ${person.number}", Modifier.weight(1f), color = c.fontSecondary,
+                            Text(person.displayName, Modifier.weight(1f).padding(end = 8.dp), color = c.fontSecondary,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 style = Theme.typography.labelSmall)
                             Text(person.total.money(), color = c.fontSecondary, style = Theme.typography.labelSmall)
                         }
@@ -68,8 +70,9 @@ internal fun BillPanel(
                 }
             }
         }
-        AppButton(if (byGuest) "Скидка для гостя $guest" else if (discount > 0) "Изменить скидку" else "Применить скидку", onDiscount,
-            Modifier.fillMaxWidth(), enabled = base > 0, size = ComponentSize.Small,
+        val discountLabel = guest?.discountTitle ?: if (discount > 0) "Изменить скидку" else "Применить скидку"
+        AppButton(discountLabel, onDiscount,
+            Modifier.fillMaxWidth(), enabled = base > 0, size = ComponentSize.Small, singleLine = true,
             type = if (byGuest) ButtonType.Neutral else ButtonType.Secondary)
         Rule()
         AmountRow("Сумма заказа", order.total.money())
@@ -96,7 +99,8 @@ private fun GuestCard(bill: GuestBill, selected: Boolean, choose: () -> Unit) {
     Column(bg.fillMaxWidth().selectable(selected, enabled = !paid, interactionSource = null,
         indication = null, onClick = choose).padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row {
-            Text("Гость ${bill.guest.number}", Modifier.weight(1f), color = color, style = Theme.typography.labelMedium)
+            Text(bill.guest.displayName, Modifier.weight(1f).padding(end = 8.dp), color = color,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, style = Theme.typography.labelMedium)
             Text((if (paid) bill.guest.total else bill.due).money(), color = color, style = Theme.typography.labelMedium)
         }
         Text(bill.guest.lines.joinToString { it.title }, color = c.fontDisabled, style = Theme.typography.labelSmall)

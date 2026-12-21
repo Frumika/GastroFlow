@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.entities.order.model.*
@@ -26,8 +27,11 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.gastroflow.pos.pages.order.ui.details.guestCount
 
+internal val Guest.discountTitle: String
+    get() = profileName?.let { "Скидка · $it" } ?: "Скидка для гостя $number"
+
 @Composable
-internal fun DiscountDialog(order: Order, guest: Long?, base: Long, discount: Long,
+internal fun DiscountDialog(order: Order, guest: Guest?, base: Long, discount: Long,
     onDismiss: () -> Unit, onApply: (Long) -> Unit) {
     var percent by rememberSaveable { mutableStateOf(discount == 0L) }
     var input by rememberSaveable(percent) { mutableStateOf(if (percent || discount == 0L) "" else discount.asInput()) }
@@ -36,7 +40,7 @@ internal fun DiscountDialog(order: Order, guest: Long?, base: Long, discount: Lo
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(Modifier.imePadding().padding(16.dp).width(520.dp).background(c.backgroundPrimary, RoundedCornerShape(20.dp))
             .verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(if (guest == null) "Скидка на весь заказ" else "Скидка для гостя $guest",
+            Text(guest?.discountTitle ?: "Скидка на весь заказ", maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = c.fontTertiary, style = Theme.typography.labelLarge.copy(fontSize = 23.sp))
             Text("Заказ № ${order.number} · ${guestCount(order.guests.size)}",
                 color = c.fontDisabled, style = Theme.typography.labelSmall)

@@ -45,7 +45,7 @@ internal fun PaymentScreen(
     val discount = drafts[scope] ?: 0L
     var editDiscount by rememberSaveable { mutableStateOf(false) }
     if (editDiscount) {
-        DiscountDialog(order, guest, base, discount, onDismiss = { editDiscount = false }) {
+        DiscountDialog(order, bill?.guest, base, discount, onDismiss = { editDiscount = false }) {
             drafts = drafts + (scope to it)
             editDiscount = false
         }
@@ -68,7 +68,7 @@ internal fun PaymentScreen(
                 .size(width, height), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 val panel = Modifier.fillMaxHeight().background(colors.backgroundPrimary, RoundedCornerShape(18.dp))
                     .padding(20.dp)
-                BillPanel(order, bills, byGuest, guest, base, discount, panel.weight(.42f),
+                BillPanel(order, bills, byGuest, bill?.guest, base, discount, panel.weight(.42f),
                     onMode = { byGuest = it }, onGuest = { selected = it }, onDiscount = { editDiscount = true })
                 key(order.number, guest, base) {
                     TenderPanel(base - discount, busy, panel.weight(.58f)) { method, received ->

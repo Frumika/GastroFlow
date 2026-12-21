@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.text.style.TextOverflow
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 
 
@@ -32,6 +33,7 @@ fun AppButton(
     size: ComponentSize = ComponentSize.Medium,
     type: ButtonType = ButtonType.Primary,
     iconDescription: String? = null,
+    singleLine: Boolean = false,
 ) {
 
     require(text != null || (icon != null && !iconDescription.isNullOrBlank()))
@@ -73,6 +75,8 @@ fun AppButton(
             if (text != null) Text(
                 text = text,
                 style = sizes.textStyle,
+                maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
             )
         }
     }
