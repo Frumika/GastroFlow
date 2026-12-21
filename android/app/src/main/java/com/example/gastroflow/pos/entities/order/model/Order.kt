@@ -19,7 +19,8 @@ data class OrderLine(
     }
 }
 
-data class Guest(val number: Long, val lines: List<OrderLine>) {
+data class Guest(val number: Long, val lines: List<OrderLine>, val profileName: String? = null) {
+    val displayName get() = profileName ?: "Гость $number"
     val count get() = lines.sumOf { it.quantity }
     val total get() = lines.sumOf { it.total }
 

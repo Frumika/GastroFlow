@@ -58,7 +58,7 @@ class OrderViewModel(
                     state.update {
                         if (it.editing != order?.number) it
                         else if (order != null && !order.canEdit) it.copy(editing = null, loading = false,
-                            pendingGuestRemoval = null, search = "", category = HITS)
+                            guestProfiles = null, pendingGuestRemoval = null, search = "", category = HITS)
                         else it.copy(dishes = dishes, order = order ?: Order(emptyList(), 1), loading = false)
                     }
                 }
@@ -71,7 +71,7 @@ class OrderViewModel(
         creating?.cancel()
         state.update {
             it.copy(editing = null, details = null, paymentOrder = null, loading = it.loading && it.editing == null, search = "",
-                category = HITS, promotedCategories = emptyList(), pendingGuestRemoval = null)
+                category = HITS, promotedCategories = emptyList(), guestProfiles = null, pendingGuestRemoval = null)
         }
     }
 
@@ -111,6 +111,19 @@ class OrderViewModel(
             is OrderAction.SelectType -> write { editor?.selectType(action.type) }
             is OrderAction.SelectTable -> write { editor?.selectTable(action.number) }
             is OrderAction.SelectGuest -> write { editor?.select(action.number) }
+            OrderAction.OpenGuestProfile -> {
+                val id = state.value.editing ?: return
+                write {
+                    val profiles = orders.profiles()
+                    state.update { if (it.editing == id) it.copy(guestProfiles = profiles) else it }
+                }
+            }
+            OrderAction.CloseGuestProfile -> state.update { it.copy(guestProfiles = null) }
+            is OrderAction.SetGuestProfile -> {
+                if (state.value.guestProfiles == null || editor == null) return
+                state.update { it.copy(guestProfiles = null) }
+                write { editor.setProfile(action.number, action.profileId, action.draft) }
+            }
             OrderAction.AddGuest -> write { editor?.addGuest() }
             is OrderAction.RemoveGuest -> removeGuest(action.number)
             OrderAction.CancelGuestRemoval -> state.update { it.copy(pendingGuestRemoval = null) }

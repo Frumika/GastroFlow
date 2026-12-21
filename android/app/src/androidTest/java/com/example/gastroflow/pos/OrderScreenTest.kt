@@ -7,6 +7,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import com.example.gastroflow.pos.entities.menu.model.Dish
 import com.example.gastroflow.pos.entities.order.model.Guest
+import com.example.gastroflow.pos.entities.order.model.GuestProfile
+import com.example.gastroflow.pos.entities.order.model.NewGuestProfile
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderStatus
 import com.example.gastroflow.pos.entities.order.model.OrderLine
@@ -24,6 +26,53 @@ class OrderScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun longProfileNameIsEllipsizedWithoutHidingTheAmount() {
+        val name = "Александра " + "Константинова".repeat(6)
+        val guest = Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)), name)
+        val state = OrderUiState(order = Order(listOf(guest), 1), loading = false)
+        compose.setContent { AppTheme { AppNotifierHost { OrderScreen(state) {} } } }
+        compose.onNodeWithText(name, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read ->
+                val layouts = mutableListOf<TextLayoutResult>()
+                read(layouts)
+                assertTrue(layouts.single().isLineEllipsized(0))
+            }
+        compose.onNodeWithText(" · 1 поз. · 150 ₽", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun profileFormAssignsOnlyTheSelectedGuestAndSupportsLookup() {
+        val guest = Guest(2, emptyList())
+        val order = Order(listOf(Guest(1, emptyList()), guest), 2)
+        val state = mutableStateOf(OrderUiState(order = order, loading = false))
+        val profile = GuestProfile(42, "Мария", "1234567")
+        val actions = mutableListOf<OrderAction>()
+        compose.setContent {
+            AppTheme {
+                AppNotifierHost {
+                    OrderScreen(state.value) {
+                        actions.add(it)
+                        state.value = state.value.copy(
+                            guestProfiles = if (it == OrderAction.OpenGuestProfile) listOf(profile) else null)
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Профиль гостя").performClick()
+        compose.onNodeWithText("Добавить").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Имя").performTextInput("Анна")
+        compose.onNodeWithContentDescription("Номер телефона").performTextInput("7654321")
+        compose.onNodeWithText("Добавить").performScrollTo().performClick()
+        compose.runOnIdle {
+            assertEquals(OrderAction.SetGuestProfile(2, null, NewGuestProfile("Анна", "", "7654321")), actions.last())
+        }
+        compose.onNodeWithText("Профиль гостя").performClick()
+        compose.onNodeWithText("Выбрать").performClick()
+        compose.onNodeWithText("Мария").performClick()
+        compose.runOnIdle { assertEquals(OrderAction.SetGuestProfile(2, 42), actions.last()) }
+    }
+
+    @Test
     fun checkoutButtonsFollowItemsAndGuests() {
         val empty = Guest(1, emptyList())
         val filled = Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)))
@@ -34,16 +83,17 @@ class OrderScreenTest {
             }
         }
         val pay = compose.onNodeWithText("Оплатить")
-        val split = compose.onNodeWithText("Разделить счёт")
+        compose.onNodeWithText("Разделить счёт").assertDoesNotExist()
+        val profile = compose.onNodeWithText("Профиль гостя")
         val kitchen = compose.onNodeWithText("На кухню")
         kitchen.assertIsNotEnabled()
         pay.assertIsNotEnabled()
-        split.assertIsNotEnabled()
+        profile.assertIsEnabled()
         compose.runOnIdle { order.value = Order(listOf(filled, empty.copy(number = 2)), 1) }
         pay.assertIsEnabled()
-        split.assertIsNotEnabled()
+        profile.assertIsEnabled()
         compose.runOnIdle { order.value = Order(listOf(filled, filled.copy(number = 2)), 1) }
-        split.assertIsEnabled()
+        profile.assertIsEnabled()
         kitchen.assertIsEnabled()
         compose.runOnIdle { order.value = order.value.copy(status = OrderStatus.Ready) }
         kitchen.assertIsDisplayed().assertIsNotEnabled()
@@ -104,8 +154,8 @@ class OrderScreenTest {
         last.performScrollTo().assertIsDisplayed()
         assertEquals(before, footer.assertIsDisplayed().getUnclippedBoundsInRoot())
         last.performClick()
-        compose.onNodeWithText("Гость 1 · 1 поз. · 380 ₽").performClick()
-        compose.onNodeWithText("Гость 2 · 0 поз. · 0 ₽").performClick()
+        compose.onNode(hasText("Гость 1") and hasText(" · 1 поз. · 380 ₽")).performClick()
+        compose.onNode(hasText("Гость 2") and hasText(" · 0 поз. · 0 ₽")).performClick()
         compose.runOnIdle {
             assertEquals(listOf(OrderAction.SelectTable(20), OrderAction.SelectGuest(2)), actions)
         }

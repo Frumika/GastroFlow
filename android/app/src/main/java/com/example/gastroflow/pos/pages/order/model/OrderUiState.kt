@@ -2,6 +2,8 @@ package com.example.gastroflow.pos.pages.order.model
 
 import com.example.gastroflow.pos.entities.menu.model.Dish
 import com.example.gastroflow.pos.entities.order.model.Guest
+import com.example.gastroflow.pos.entities.order.model.GuestProfile
+import com.example.gastroflow.pos.entities.order.model.NewGuestProfile
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.entities.order.model.PaymentRequest
@@ -18,6 +20,7 @@ data class OrderUiState(
     val paying: Boolean = false,
     val paymentNotice: String? = null,
     val balanceWarning: Boolean = false,
+    val guestProfiles: List<GuestProfile>? = null,
     val pendingGuestRemoval: Guest? = null,
     val dishes: List<Dish> = emptyList(),
     val search: String = "",
@@ -66,6 +69,9 @@ sealed interface OrderAction {
     data class SelectType(val type: OrderType) : OrderAction
     data class SelectTable(val number: Int) : OrderAction
     data class SelectGuest(val number: Long) : OrderAction
+    data object OpenGuestProfile : OrderAction
+    data object CloseGuestProfile : OrderAction
+    data class SetGuestProfile(val number: Long, val profileId: Long?, val draft: NewGuestProfile? = null) : OrderAction
     data object AddGuest : OrderAction
     data class RemoveGuest(val number: Long) : OrderAction
     data object ConfirmGuestRemoval : OrderAction

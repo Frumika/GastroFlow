@@ -1,6 +1,8 @@
 package com.example.gastroflow.pos.database
 
 import android.content.Context
+import com.example.gastroflow.pos.database.tables.GuestProfileRow
+import com.example.gastroflow.pos.database.tables.GuestProfileLink
 import androidx.room.AutoMigration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -16,13 +18,15 @@ import com.example.gastroflow.pos.database.tables.OrderRow
 import com.example.gastroflow.pos.database.tables.PaymentRow
 
 @Database(
-    entities = [DishRow::class, GuestRow::class, LineRow::class, OrderRow::class, PaymentRow::class],
-    version = 8,
+    entities = [DishRow::class, GuestRow::class, LineRow::class, OrderRow::class, PaymentRow::class,
+        GuestProfileRow::class, GuestProfileLink::class],
+    version = 9,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
 )
 abstract class PosDatabase : RoomDatabase() {

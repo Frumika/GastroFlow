@@ -1,6 +1,10 @@
 package com.example.gastroflow.pos.entities.order.data
 
 import androidx.room.withTransaction
+import com.example.gastroflow.pos.database.tables.GuestProfileRow
+import com.example.gastroflow.pos.database.tables.GuestProfileLink
+import com.example.gastroflow.pos.entities.order.model.GuestProfile
+import com.example.gastroflow.pos.entities.order.model.NewGuestProfile
 import com.example.gastroflow.pos.database.tables.PaymentRow
 import com.example.gastroflow.pos.entities.order.model.PaymentRequest
 import com.example.gastroflow.pos.entities.order.model.Receipt
@@ -35,7 +39,8 @@ class OrderRepository(private val database: PosDatabase) {
     // между порциями не оставлял дубликатов и пропусков.
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun list(filter: OrderFilter, limit: StateFlow<Int>): Flow<OrderWindow> =
-        database.invalidationTracker.createFlow("orders", "guests", "order_lines", "payments").flatMapLatest {
+        database.invalidationTracker.createFlow("orders", "guests", "order_lines", "payments",
+            "guest_profiles", "guest_profile_links").flatMapLatest {
             flow {
                 var loaded = emptyList<Order>()
                 limit.collect { target ->
@@ -124,6 +129,10 @@ class OrderRepository(private val database: PosDatabase) {
         dao.deleteOrder(id)
     }
 
+    suspend fun profiles() = dao.profiles().map {
+        GuestProfile(it.id, "${it.firstName} ${it.lastName}".trim(), it.phone)
+    }
+
     fun editor(id: Int) = OrderEditor(database, id)
 
     suspend fun advance(order: Order) = database.withTransaction {
@@ -210,6 +219,20 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
         null
     }
 
+    suspend fun setProfile(number: Long, profileId: Long?, draft: NewGuestProfile? = null) =
+        edit(affectsKitchen = false) {
+            val guest = dao.currentGuest(orderId).guest
+            if (guest.label != number) return@edit false
+            val id = if (draft == null) profileId else {
+                if (!draft.valid || profileId != null) return@edit false
+                dao.insertProfile(GuestProfileRow(firstName = draft.firstName.trim(),
+                    lastName = draft.lastName.trim(), phone = draft.phone.trim()))
+            }
+            if (id == null) dao.unlinkProfile(guest.number)
+            else dao.linkProfile(GuestProfileLink(guest.number, id))
+            true
+        }
+
     suspend fun selectType(type: OrderType) = edit { dao.setTakeaway(orderId, type == OrderType.Takeaway) }
     suspend fun selectTable(number: Int) = edit { dao.selectTable(orderId, number) }
     suspend fun addGuest() = edit(affectsKitchen = false) { dao.addGuest(orderId) }
@@ -231,7 +254,9 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
     }
 }
 
-private fun GuestWithLines.toModel() = Guest(guest.label, rows.map(LineRow::toModel))
+private fun GuestWithLines.toModel() = Guest(
+    guest.label, rows.map(LineRow::toModel), profile?.let { "${it.firstName} ${it.lastName}".trim() },
+)
 
 private fun LineRow.toModel() = OrderLine(id, dishId, name, unitPrice, quantity)
 

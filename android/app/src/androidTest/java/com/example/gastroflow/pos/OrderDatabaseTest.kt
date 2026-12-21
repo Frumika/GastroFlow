@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
+import com.example.gastroflow.pos.entities.order.model.NewGuestProfile
 import com.example.gastroflow.pos.entities.order.model.OrderColumn
 import com.example.gastroflow.pos.entities.order.model.OrderFilter
 import com.example.gastroflow.pos.entities.order.model.OrderStatus
@@ -24,6 +25,40 @@ import org.junit.Test
 
 class OrderDatabaseTest {
     private suspend fun OrderRepository.current(id: Int = 148) = requireNotNull(observe(id).first())
+
+    @Test
+    fun guestProfilesSurviveRemovalAndCanBeReusedWithoutMovingItems() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val store = OrderRepository(db)
+            val id = store.create("Кассир")
+            val editor = store.editor(id)
+            editor.add("tea", "Чай", 15_000)
+            editor.addGuest()
+            editor.add("juice", "Сок", 12_000)
+            store.finish(id, cancel = false)
+            val draft = NewGuestProfile(" Мария ", "", "+7 900 123-45-67")
+            assertEquals(false, editor.setProfile(1, null, draft))
+            assertEquals(0, store.profiles().size)
+            assertEquals(true, editor.setProfile(2, null, draft))
+            val named = store.current(id)
+            assertEquals(listOf("Гость 1", "Мария"), named.guests.map { it.displayName })
+            assertEquals(27_000L, named.total)
+            assertEquals(false, named.kitchenChanges)
+            val profile = store.profiles().single()
+            editor.setProfile(2, null)
+            assertEquals("Гость 2", store.current(id).guest?.displayName)
+            editor.setProfile(2, profile.id)
+            editor.removeGuest(2, store.current(id).guest)
+            val next = store.create("Кассир")
+            store.editor(next).setProfile(1, profile.id)
+            assertEquals("Мария", store.current(next).guest?.displayName)
+            assertEquals(listOf(profile), store.profiles())
+        } finally {
+            db.close()
+        }
+    }
 
     @Test
     fun guestPaymentsAreAtomicAndRejectStaleRequests() = runBlocking {

@@ -6,12 +6,23 @@ import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
 import com.example.gastroflow.pos.database.tables.OrderRow
 import com.example.gastroflow.pos.database.tables.PaymentRow
+import com.example.gastroflow.pos.database.tables.GuestProfileRow
+import com.example.gastroflow.pos.database.tables.GuestProfileLink
 import kotlinx.coroutines.flow.Flow
+
+data class ProfileName(val firstName: String, val lastName: String)
 
 data class GuestWithLines(
     @Embedded val guest: GuestRow,
     @Relation(parentColumn = "number", entityColumn = "guestNumber")
     val rows: List<LineRow>,
+    @Relation(
+        parentColumn = "number", entityColumn = "id", entity = GuestProfileRow::class,
+        associateBy = Junction(GuestProfileLink::class, parentColumn = "guestNumber", entityColumn = "profileId"),
+        projection = ["firstName", "lastName"],
+    )
+    val profile: ProfileName?,
+
 )
 
 data class OrderWithGuests(
@@ -24,6 +35,18 @@ data class OrderWithGuests(
 
 @Dao
 abstract class OrderDao {
+    @Query("SELECT * FROM guest_profiles ORDER BY id DESC")
+    abstract suspend fun profiles(): List<GuestProfileRow>
+
+    @Insert
+    abstract suspend fun insertProfile(profile: GuestProfileRow): Long
+
+    @Upsert
+    abstract suspend fun linkProfile(link: GuestProfileLink)
+
+    @Query("DELETE FROM guest_profile_links WHERE guestNumber = :guest")
+    abstract suspend fun unlinkProfile(guest: Long)
+
     @Insert
     abstract suspend fun insertPayment(payment: PaymentRow)
 

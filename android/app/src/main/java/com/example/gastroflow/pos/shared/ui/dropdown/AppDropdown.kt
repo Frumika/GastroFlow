@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,7 @@ internal fun AppDropdown(
     modifier: Modifier = Modifier,
     type: DropdownType = DropdownType.Primary,
     minMenuWidth: Dp = 0.dp,
+    suffix: ((Int) -> String)? = null,
     footer: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -58,8 +60,8 @@ internal fun AppDropdown(
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, Modifier.weight(1f), style = Theme.typography.labelSmall,
-                color = colors.fontTertiary)
+            DropdownLabel(label, suffix?.takeIf { selectedIndex in items.indices }?.invoke(selectedIndex),
+                selected = false, modifier = Modifier.weight(1f))
             Icon(
                 painterResource(R.drawable.ic_down_small_fill), contentDescription = null,
                 modifier = Modifier.size(24.dp).rotate(if (expanded) 180f else 0f),
@@ -97,10 +99,7 @@ internal fun AppDropdown(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            title, Modifier.weight(1f), style = Theme.typography.labelSmall,
-                            color = if (selected) colors.fontSecondary else colors.fontTertiary,
-                        )
+                        DropdownLabel(title, suffix?.invoke(index), selected, Modifier.weight(1f))
                         if (selected) {
                             Icon(painterResource(R.drawable.ic_check), contentDescription = null,
                                 tint = colors.iconPrimary)
@@ -109,6 +108,21 @@ internal fun AppDropdown(
                 }
             }
             footer?.invoke { expanded = false }
+        }
+    }
+}
+
+@Composable
+private fun DropdownLabel(title: String, suffix: String?, selected: Boolean, modifier: Modifier) {
+    val color = if (selected) Theme.color.fontSecondary else Theme.color.fontTertiary
+    val style = Theme.typography.labelSmall
+    if (suffix == null) {
+        Text(title, modifier, style = style, color = color)
+    } else {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, Modifier.weight(1f, fill = false), style = style, color = color,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(suffix, style = style, color = color, maxLines = 1)
         }
     }
 }

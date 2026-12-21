@@ -61,7 +61,7 @@ internal fun RemoveGuestDialog(guest: Guest, onConfirm: () -> Unit, onDismiss: (
         containerColor = Theme.color.backgroundPrimary,
         titleContentColor = Theme.color.fontTertiary,
         textContentColor = Theme.color.fontDisabled,
-        title = { Text("Убрать гостя № ${guest.number}?", style = Theme.typography.labelLarge) },
+        title = { Text(guest.profileName?.let { "Убрать гостя «$it»?" } ?: "Убрать гостя № ${guest.number}?", style = Theme.typography.labelLarge) },
         text = {
             Text(
                 "Все позиции этого гостя на сумму ${guest.total.money()} будут удалены из заказа.",

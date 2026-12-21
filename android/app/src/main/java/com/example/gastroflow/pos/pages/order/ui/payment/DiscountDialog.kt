@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.entities.order.model.*
 import com.example.gastroflow.pos.pages.order.model.*
+import com.example.gastroflow.pos.pages.order.ui.Segments
 import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize

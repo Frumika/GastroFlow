@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.entities.order.model.Order
@@ -35,7 +36,7 @@ import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 @Composable
 internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier: Modifier) {
     val colors = Theme.color
-    val guests = order.guests.map { "Гость ${it.number} · ${it.lines.size} поз. · ${it.total.money()}" }
+    val guests = order.guests.map { it.displayName }
     Column(modifier.fillMaxHeight().background(colors.backgroundPrimary)) {
         Column(Modifier.padding(horizontal = 24.dp)) {
             Text(
@@ -54,6 +55,10 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
                     type = DropdownType.Secondary,
                     label = guests.getOrNull(selected) ?: "Гость",
                     items = guests,
+                    suffix = { index ->
+                        val guest = order.guests[index]
+                        " · ${guest.lines.size} поз. · ${guest.total.money()}"
+                    },
                     selectedIndex = selected,
                     onSelect = { onAction(OrderAction.SelectGuest(order.guests[it].number)) },
                     modifier = Modifier.weight(1f),
@@ -82,7 +87,8 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
                 items(order.guests, key = { it.number }) { guest ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                         Text(
-                            "Гость ${guest.number} · ${guest.count} шт.", Modifier.weight(1f),
+                            "${guest.displayName} · ${guest.count} шт.", Modifier.weight(1f),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = colors.fontDisabled, style = Theme.typography.labelSmall,
                         )
                         Text(guest.total.money(), color = colors.fontDisabled, style = Theme.typography.labelSmall)
@@ -215,8 +221,8 @@ private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
             AppButton("Отменить", { onAction(OrderAction.CancelOrder) },
                 Modifier.weight(0.42f).heightIn(min = 60.dp),
                 type = ButtonType.Accent, enabled = order.canCancel, size = ComponentSize.Small)
-            AppButton("Разделить счёт", { onAction(OrderAction.OpenPayment(order.number, byGuest = true)) },
-                Modifier.weight(0.58f).heightIn(min = 60.dp), enabled = order.canSplit,
+            AppButton("Профиль гостя", { onAction(OrderAction.OpenGuestProfile) },
+                Modifier.weight(0.58f).heightIn(min = 60.dp), enabled = order.guest != null,
                 type = ButtonType.Secondary, size = ComponentSize.Small)
             OrderActionsMenu(order.selected) { onAction(OrderAction.RemoveGuest(order.selected)) }
         }

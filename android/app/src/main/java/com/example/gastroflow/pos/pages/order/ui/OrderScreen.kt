@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
 import com.example.gastroflow.pos.pages.order.ui.menupanel.MenuPanel
+import com.example.gastroflow.pos.pages.order.ui.orderpanel.GuestProfileDialog
 import com.example.gastroflow.pos.pages.order.ui.orderpanel.OrderPanel
 import com.example.gastroflow.pos.pages.order.ui.orderpanel.RemoveGuestDialog
 import com.example.gastroflow.pos.shared.theme.Theme
@@ -32,6 +33,11 @@ fun OrderScreen(state: OrderUiState, onAction: (OrderAction) -> Unit) {
             }
             state.loading -> CircularProgressIndicator(color = Theme.color.graphicPrimary)
             else -> {
+                state.guestProfiles?.let { profiles ->
+                    state.order.guest?.let { guest ->
+                        key(guest.number) { GuestProfileDialog(guest, profiles, onAction) }
+                    }
+                }
                 state.pendingGuestRemoval?.let { guest ->
                     RemoveGuestDialog(
                         guest = guest,
