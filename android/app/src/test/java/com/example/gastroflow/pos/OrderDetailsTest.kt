@@ -1,5 +1,7 @@
 package com.example.gastroflow.pos
 
+import com.example.gastroflow.pos.database.tables.OrderRow
+import com.example.gastroflow.pos.entities.order.data.withoutPaidKitchenDraft
 import com.example.gastroflow.pos.entities.order.model.*
 import com.example.gastroflow.pos.pages.order.ui.details.guestCount
 import org.junit.Assert.*
@@ -7,6 +9,19 @@ import org.junit.Test
 
 class OrderDetailsTest {
     private val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000, 3)))), 1)
+
+    @Test
+    fun fullPaymentClearsKitchenDraftButPartialPaymentKeepsIt() {
+        val edited = OrderRow(148, 5, 0, "Кассир", status = OrderStatus.Cooking.name,
+            kitchenBaseline = "original", statusBeforeEdit = OrderStatus.Ready.name)
+        for (status in PaymentStatus.entries) {
+            val row = edited.copy(paymentStatus = status.name)
+            val actual = row.withoutPaidKitchenDraft()
+            if (status == PaymentStatus.Paid) {
+                assertEquals(row.copy(kitchenBaseline = null, statusBeforeEdit = null), actual)
+            } else assertEquals(row, actual)
+        }
+    }
 
     @Test
     fun fulfillmentCanAdvanceWithoutEditingTheOrder() {

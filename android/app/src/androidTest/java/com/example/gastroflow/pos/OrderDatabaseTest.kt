@@ -27,6 +27,44 @@ class OrderDatabaseTest {
     private suspend fun OrderRepository.current(id: Int = 148) = requireNotNull(observe(id).first())
 
     @Test
+    fun payingEditedOrderAllowsMarkingReadyWithoutResending() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val store = OrderRepository(db)
+            store.initialize()
+            for (id in listOf(145, 140, 141)) {
+                val editor = store.editor(id)
+                val split = id == 145
+                if (split) editor.addGuest()
+                editor.add("tea", "Чай", 15_000)
+                val edited = store.current(id)
+                assertEquals(true, edited.kitchenChanges)
+                if (split) {
+                    assertEquals(false, store.pay(edited, PaymentRequest(2, 0, Payment.Card, 0))?.complete)
+                    assertEquals(true, store.current(id).kitchenChanges)
+                }
+                val payment = PaymentRequest(null, 0, Payment.Card, 0)
+                assertEquals(true, store.pay(store.current(id), payment)?.complete)
+                val paidRow = requireNotNull(db.order().findOrder(id))
+                assertEquals(null, paidRow.kitchenBaseline)
+                assertEquals(null, paidRow.statusBeforeEdit)
+                if (id == 141) {
+                    // Старые версии сохраняли черновик после полной оплаты.
+                    db.order().updateOrder(paidRow.copy(kitchenBaseline = "old", statusBeforeEdit = "Issued"))
+                }
+                val paid = OrderRepository(db).current(id)
+                assertEquals(OrderStatus.Cooking, paid.status)
+                assertEquals(false, paid.kitchenChanges)
+                store.advance(paid)
+                assertEquals(OrderStatus.Ready, store.current(id).status)
+            }
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun guestProfilesSurviveRemovalAndCanBeReusedWithoutMovingItems() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()

@@ -29,6 +29,13 @@ import com.example.gastroflow.pos.entities.order.model.nextStatus
 import java.util.UUID
 import kotlinx.coroutines.flow.*
 
+// Полная оплата фиксирует изменения уже отправленного на кухню заказа.
+// Применяем правило и при чтении заказов, оплаченных в предыдущих версиях.
+internal fun OrderRow.withoutPaidKitchenDraft(): OrderRow =
+    if (paymentStatus == PaymentStatus.Paid.name && (kitchenBaseline != null || statusBeforeEdit != null))
+        copy(kitchenBaseline = null, statusBeforeEdit = null)
+    else this
+
 class OrderRepository(private val database: PosDatabase) {
     private val dao = database.order()
 
@@ -55,7 +62,7 @@ class OrderRepository(private val database: PosDatabase) {
         }
 
     private fun OrderWithGuests.toModel(): Order {
-        val row = order
+        val row = order.withoutPaidKitchenDraft()
         val sorted = guests.sortedBy { it.guest.number }
         return Order(
             receipts = payments.sortedBy { it.id }.map { Receipt(it.guest, it.cash, it.card, it.discount) },
@@ -86,7 +93,7 @@ class OrderRepository(private val database: PosDatabase) {
             paymentStatus = if (result.complete) PaymentStatus.Paid.name else PaymentStatus.Partial.name,
             partialPaid = result.totalPaid.takeUnless { result.complete },
             closedAt = now.takeIf { result.status.historical },
-        ))
+        ).withoutPaidKitchenDraft())
         result
     }
 
@@ -136,7 +143,7 @@ class OrderRepository(private val database: PosDatabase) {
     fun editor(id: Int) = OrderEditor(database, id)
 
     suspend fun advance(order: Order) = database.withTransaction {
-        val row = dao.findOrder(order.number) ?: return@withTransaction
+        val row = dao.findOrder(order.number)?.withoutPaidKitchenDraft() ?: return@withTransaction
         if (row.status != order.status.name || row.paymentStatus != order.paymentStatus.name) return@withTransaction
         if (order.kitchenChanges != (row.kitchenBaseline != null) || !dao.hasItems(order.number)) return@withTransaction
         val next = order.nextStatus ?: return@withTransaction
@@ -197,7 +204,7 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
                         else -> updated.status
                     },
                     closedAt = if (issued) System.currentTimeMillis() else null,
-                )
+                ).withoutPaidKitchenDraft()
             }
         }
         if (updated != row) dao.updateOrder(updated)
