@@ -7,7 +7,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import com.example.gastroflow.pos.entities.employee.model.Employee
+import com.example.gastroflow.pos.pages.login.model.LoginUiState
 import com.example.gastroflow.pos.pages.login.model.LoginViewModel
+import com.example.gastroflow.pos.shared.theme.ThemeMode
 import com.example.gastroflow.pos.pages.login.ui.LoginRoute
 import com.example.gastroflow.pos.pages.order.model.OrderViewModel
 import com.example.gastroflow.pos.pages.order.ui.OrderRoute
@@ -20,11 +22,15 @@ import com.example.gastroflow.pos.widgets.header.ui.AppSection
 import com.example.gastroflow.pos.widgets.header.ui.profile.ProfileAction
 
 @Composable
-fun GastroFlowApp(loginViewModel: LoginViewModel, orderViewModel: () -> OrderViewModel) {
-    AppTheme {
-        LoginRoute(loginViewModel) { employee ->
+fun GastroFlowApp(
+    loginViewModel: LoginViewModel,
+    login: LoginUiState,
+    orderViewModel: () -> OrderViewModel,
+) {
+    AppTheme(if (login.darkTheme) ThemeMode.Dark else ThemeMode.Light) {
+        LoginRoute(loginViewModel, login) { employee ->
             val orders = orderViewModel()
-            AppContent(employee, orders) {
+            AppContent(employee, orders, login.darkTheme, loginViewModel::toggleTheme) {
                 orders.resetSessionUi()
                 loginViewModel.signOut()
             }
@@ -36,6 +42,8 @@ fun GastroFlowApp(loginViewModel: LoginViewModel, orderViewModel: () -> OrderVie
 private fun AppContent(
     employee: Employee,
     orderViewModel: OrderViewModel,
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     onExitShift: () -> Unit,
 ) {
     val notifier = remember { AppNotifier() }
@@ -50,6 +58,8 @@ private fun AppContent(
                     section = it
                 },
                 employee = employee,
+                darkTheme = darkTheme,
+                onToggleTheme = onToggleTheme,
                 onProfileAction = { action ->
                     if (action == ProfileAction.ExitShift) onExitShift()
                     else notifier.show("Действия профиля пока недоступны")

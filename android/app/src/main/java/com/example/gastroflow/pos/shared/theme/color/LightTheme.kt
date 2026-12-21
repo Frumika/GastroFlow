@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.Color
 val LightTheme = AppColor(
     backgroundPrimary = White100,
     backgroundSecondary = White200,
+    searchBackground = White100,
+    selectionBackground = Blue950,
 
 
     graphicPrimary = Blue400,

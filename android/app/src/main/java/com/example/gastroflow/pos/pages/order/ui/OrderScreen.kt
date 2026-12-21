@@ -64,7 +64,7 @@ internal fun Choice(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val background = when {
-        selected -> colors.fontTertiary
+        selected -> colors.selectionBackground
         pressed -> colors.graphicQuadrupleActive
         else -> colors.backgroundPrimary
     }

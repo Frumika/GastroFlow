@@ -40,7 +40,7 @@ internal fun OrderSearch(value: String, onChange: (String) -> Unit, modifier: Mo
         modifier = modifier.semantics { contentDescription = description }
             .focusRequester(requester)
             .onFocusChanged { focused = it.isFocused }
-            .heightIn(min = 52.dp).background(colors.backgroundPrimary, shape)
+            .heightIn(min = 52.dp).background(colors.searchBackground, shape)
             .border(
                 width = if (focused) 2.dp else 1.dp,
                 color = if (focused) colors.graphicPrimary else colors.fontDisabled.copy(alpha = 0.55f),

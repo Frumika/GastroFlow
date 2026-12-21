@@ -14,6 +14,25 @@ class LoginScreenTest {
     }
 
     @Test
+    fun themeSwitchPersistsAcrossSignOutWithoutChangingSection() {
+        val dark = "Включить тёмную тему"
+        val light = "Включить светлую тему"
+        enter("1234")
+        compose.onNodeWithText("История").performClick()
+        val initiallyLight = compose.onAllNodesWithContentDescription(dark).fetchSemanticsNodes().isNotEmpty()
+        val toggle = if (initiallyLight) dark else light
+        val undo = if (initiallyLight) light else dark
+        compose.onNodeWithContentDescription(toggle).performClick()
+        compose.onNodeWithText("История заказов").assertIsDisplayed()
+        compose.onNodeWithText("Анна Котова").performClick()
+        compose.onNodeWithText("Завершить смену").performClick()
+        compose.onNodeWithContentDescription(undo).assertDoesNotExist()
+        enter("1234")
+        compose.onNodeWithContentDescription(undo).assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription(toggle).assertIsDisplayed()
+    }
+
+    @Test
     fun exitShiftReturnsToKeypadAndAllowsAnotherEmployee() {
         compose.onNodeWithText("Заказы").assertDoesNotExist()
         enter("0000")

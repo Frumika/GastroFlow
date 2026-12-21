@@ -1,6 +1,7 @@
 package com.example.gastroflow.pos.pages.login.model
 
 import androidx.lifecycle.ViewModel
+import com.example.gastroflow.pos.entities.employee.data.EmployeeThemePreferences
 import com.example.gastroflow.pos.entities.employee.data.DemoEmployees
 import com.example.gastroflow.pos.entities.employee.model.Employee
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,11 +11,12 @@ internal const val PIN_LENGTH = 4
 
 data class LoginUiState(
     val employee: Employee? = null,
+    val darkTheme: Boolean = false,
     val digitCount: Int = 0,
     val invalidPin: Boolean = false,
 )
 
-class LoginViewModel : ViewModel() {
+class LoginViewModel(private val themes: EmployeeThemePreferences) : ViewModel() {
     private val state = MutableStateFlow(LoginUiState())
     val uiState = state.asStateFlow()
 
@@ -31,7 +33,19 @@ class LoginViewModel : ViewModel() {
 
         val employee = DemoEmployees.authenticate(pin)
         pin = ""
-        state.value = LoginUiState(employee = employee, invalidPin = employee == null)
+        state.value = LoginUiState(
+            employee = employee,
+            darkTheme = employee != null && themes.isDark(employee.id),
+            invalidPin = employee == null,
+        )
+    }
+
+    fun toggleTheme() {
+        val current = state.value
+        val employee = current.employee ?: return
+        val dark = !current.darkTheme
+        themes.setDark(employee.id, dark)
+        state.value = current.copy(darkTheme = dark)
     }
 
     fun erase() {

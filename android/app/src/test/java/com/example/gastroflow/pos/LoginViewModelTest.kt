@@ -2,13 +2,46 @@ package com.example.gastroflow.pos
 
 import com.example.gastroflow.pos.pages.login.model.LoginUiState
 import com.example.gastroflow.pos.pages.login.model.LoginViewModel
+import com.example.gastroflow.pos.entities.employee.data.EmployeeThemePreferences
 import org.junit.Assert.*
 import org.junit.Test
 
 class LoginViewModelTest {
-    private val login = LoginViewModel()
+    private val saved = mutableMapOf<Long, Boolean>()
+    private val themes = object : EmployeeThemePreferences {
+        override fun isDark(employeeId: Long) = saved[employeeId] ?: false
+        override fun setDark(employeeId: Long, dark: Boolean) {
+            saved[employeeId] = dark
+        }
+    }
+    private val login = LoginViewModel(themes)
     private val state get() = login.uiState.value
     private fun enter(code: String) = code.forEach { login.enterDigit(it.digitToInt()) }
+
+    @Test
+    fun themeFollowsEmployeeAcrossSessionsAndViewModelRecreation() {
+        login.toggleTheme()
+        assertTrue(saved.isEmpty())
+        enter("1234")
+        assertFalse(state.darkTheme)
+        login.toggleTheme()
+        assertTrue(state.darkTheme)
+        login.signOut()
+        assertFalse(state.darkTheme)
+        enter("1111")
+        assertFalse(state.darkTheme)
+        login.toggleTheme()
+        login.toggleTheme()
+        login.signOut()
+        enter("0000")
+        assertFalse(state.darkTheme)
+        val restored = LoginViewModel(themes)
+        "1234".forEach { restored.enterDigit(it.digitToInt()) }
+        assertTrue(restored.uiState.value.darkTheme)
+        restored.signOut()
+        "1111".forEach { restored.enterDigit(it.digitToInt()) }
+        assertFalse(restored.uiState.value.darkTheme)
+    }
 
     @Test
     fun ownerPinKeepsLeadingZerosAndRequiresFourDigits() {

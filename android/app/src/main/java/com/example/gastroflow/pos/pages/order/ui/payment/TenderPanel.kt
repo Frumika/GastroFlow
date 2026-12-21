@@ -38,7 +38,7 @@ internal fun TenderPanel(due: Long, busy: Boolean, modifier: Modifier, onSubmit:
             method = methods[it]
         }
         if (method == Payment.Card) {
-            Column(Modifier.weight(1f).fillMaxWidth().background(c.backgroundSecondary, RoundedCornerShape(16.dp))
+            Column(Modifier.weight(1f).fillMaxWidth().background(c.graphicQuadruple, RoundedCornerShape(16.dp))
                 .padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) {
                 Text("К оплате картой", color = c.fontDisabled, style = Theme.typography.labelLarge)

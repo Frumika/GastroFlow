@@ -15,6 +15,7 @@ object AppHeaderStyle {
 
     val logoTabSpacing = 32.dp
     val profileSpacing = 16.dp
+    val themeButtonSize = 48.dp
     val backgroundColor: Color
         @Composable
         get() = Theme.color.backgroundPrimary

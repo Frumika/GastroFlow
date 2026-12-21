@@ -7,6 +7,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import com.example.gastroflow.pos.R
+import com.example.gastroflow.pos.shared.ui.button.AppButton
+import com.example.gastroflow.pos.shared.ui.button.ButtonType
 import com.example.gastroflow.pos.entities.employee.model.Employee
 import com.example.gastroflow.pos.widgets.header.ui.logo.Logo
 import com.example.gastroflow.pos.widgets.header.ui.profile.Profile
@@ -23,6 +27,8 @@ fun AppHeader(
     section: AppSection,
     onSelect: (AppSection) -> Unit,
     employee: Employee,
+    darkTheme: Boolean,
+    onToggleTheme: () -> Unit,
     onProfileAction: (ProfileAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -49,6 +55,14 @@ fun AppHeader(
                 }
             }
         }
+        AppButton(
+            text = null,
+            modifier = Modifier.size(AppHeaderStyle.themeButtonSize),
+            icon = painterResource(if (darkTheme) R.drawable.ic_sun_line else R.drawable.ic_moon_line),
+            iconDescription = if (darkTheme) "Включить светлую тему" else "Включить тёмную тему",
+            type = ButtonType.Secondary,
+            onClick = onToggleTheme,
+        )
         Profile(
             employee = employee,
             onAction = onProfileAction,

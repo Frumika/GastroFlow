@@ -11,9 +11,9 @@ internal object DemoEmployees {
     fun authenticate(pin: String): Employee? {
         val start = LocalTime.now().format(timeFormat)
         return when (pin) {
-            "0000" -> Employee("Алексей", "Орлов", "Владелец", start)
-            "1234" -> Employee("Анна", "Котова", "Кассир", start)
-            "1111" -> Employee("Илья", "Соколов", "Кассир", start)
+            "0000" -> Employee(1, "Алексей", "Орлов", "Владелец", start)
+            "1234" -> Employee(2, "Анна", "Котова", "Кассир", start)
+            "1111" -> Employee(3, "Илья", "Соколов", "Кассир", start)
             else -> null
         }
     }

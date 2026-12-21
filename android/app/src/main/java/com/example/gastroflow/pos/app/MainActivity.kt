@@ -5,6 +5,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gastroflow.pos.entities.employee.data.LocalEmployeeThemes
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.gastroflow.pos.database.PosDatabase
@@ -14,7 +19,11 @@ import com.example.gastroflow.pos.pages.login.model.LoginViewModel
 import com.example.gastroflow.pos.pages.order.model.OrderViewModel
 
 class MainActivity : ComponentActivity() {
-    private val loginViewModel by viewModels<LoginViewModel>()
+    private val loginViewModel by viewModels<LoginViewModel> {
+        viewModelFactory {
+            initializer { LoginViewModel(LocalEmployeeThemes(applicationContext)) }
+        }
+    }
     private val orderViewModel by viewModels<OrderViewModel> {
         viewModelFactory {
             initializer {
@@ -27,6 +36,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { GastroFlowApp(loginViewModel) { orderViewModel } }
+        setContent {
+            val login by loginViewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(login.darkTheme) {
+                val bars = WindowCompat.getInsetsController(window, window.decorView)
+                bars.isAppearanceLightStatusBars = !login.darkTheme
+                bars.isAppearanceLightNavigationBars = !login.darkTheme
+            }
+            GastroFlowApp(loginViewModel, login) { orderViewModel }
+        }
     }
 }

@@ -9,6 +9,8 @@ data class AppColor(
 
     val backgroundPrimary: Color,
     val backgroundSecondary: Color,
+    val searchBackground: Color,
+    val selectionBackground: Color,
 
 
     val graphicPrimary: Color,
