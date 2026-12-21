@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.VisualTransformation
+import com.example.gastroflow.pos.entities.order.model.localPhoneDigits
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,9 +59,13 @@ internal fun GuestProfileDialog(guest: Guest, profiles: List<GuestProfile>, onAc
             if (tab == 0) {
                 ProfileField("Имя", name) { name = it }
                 ProfileField("Фамилия (необязательно)", surname) { surname = it }
-                ProfileField("Номер телефона", phone, phoneField = true) { phone = it }
+                ProfileField("Номер телефона", phone, phoneField = true) { input ->
+                    if (phone.length < 10 || input.length <= 10 || input.length - phone.length > 1) {
+                        input.localPhoneDigits()?.let { phone = it }
+                    }
+                }
                 if (phone.isNotEmpty() && !draft.validPhone) {
-                    Text("Введите от 7 до 15 цифр номера телефона", color = c.fontAccent,
+                    Text("Введите 10 цифр после +7 или оставьте поле пустым", color = c.fontAccent,
                         style = Theme.typography.labelSmall)
                 }
             } else {
@@ -77,7 +83,10 @@ internal fun GuestProfileDialog(guest: Guest, profiles: List<GuestProfile>, onAc
                                         onAction(OrderAction.SetGuestProfile(guest.number, profile.id))
                                     }.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(profile.fullName, color = c.fontTertiary, style = Theme.typography.labelMedium)
-                                    Text(profile.phone, color = c.fontDisabled, style = Theme.typography.labelSmall)
+                                    if (profile.phone.isNotBlank()) {
+                                        Text(profile.phone.displayGuestPhone(), color = c.fontDisabled,
+                                            style = Theme.typography.labelSmall)
+                                    }
                                 }
                             }
                         }
@@ -113,14 +122,22 @@ private fun ProfileField(label: String, value: String, phoneField: Boolean = fal
             .background(c.searchBackground, shape)
             .border(if (focused) 2.dp else 1.dp, if (focused) c.graphicPrimary else c.fontDisabled, shape),
         singleLine = true,
+        visualTransformation = if (phoneField) GuestPhoneMask else VisualTransformation.None,
         keyboardOptions = if (phoneField) KeyboardOptions(keyboardType = KeyboardType.Phone)
             else KeyboardOptions(capitalization = KeyboardCapitalization.Words),
         textStyle = style.copy(color = c.fontTertiary),
         cursorBrush = SolidColor(c.graphicPrimary),
         decorationBox = { input ->
-            Box(Modifier.heightIn(min = 54.dp).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
-                if (value.isEmpty()) Text(label, color = c.fontDisabled, style = style)
-                input()
+            Row(Modifier.heightIn(min = 54.dp).padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                val showPrefix = phoneField && focused && value.isEmpty()
+                if (showPrefix) Text("+7", color = c.fontTertiary, style = style)
+                Box(Modifier.weight(1f)) {
+                    if (value.isEmpty() && !showPrefix) {
+                        Text(if (phoneField) "$label (необязательно)" else label, color = c.fontDisabled, style = style)
+                    }
+                    input()
+                }
             }
         },
     )

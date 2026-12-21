@@ -226,7 +226,7 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
             val id = if (draft == null) profileId else {
                 if (!draft.valid || profileId != null) return@edit false
                 dao.insertProfile(GuestProfileRow(firstName = draft.firstName.trim(),
-                    lastName = draft.lastName.trim(), phone = draft.phone.trim()))
+                    lastName = draft.lastName.trim(), phone = draft.storedPhone))
             }
             if (id == null) dao.unlinkProfile(guest.number)
             else dao.linkProfile(GuestProfileLink(guest.number, id))
