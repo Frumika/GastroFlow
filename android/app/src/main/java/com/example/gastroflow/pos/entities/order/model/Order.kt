@@ -70,7 +70,7 @@ data class Order(
 
 val Order.nextStatus: OrderStatus?
     get() = when (status) {
-        OrderStatus.Placed -> OrderStatus.Cooking
+        OrderStatus.Open, OrderStatus.Placed -> OrderStatus.Cooking
         OrderStatus.Cooking -> OrderStatus.Ready
         OrderStatus.Ready -> if (paymentStatus == PaymentStatus.Paid) OrderStatus.Closed else OrderStatus.Issued
         else -> null

@@ -31,6 +31,12 @@ class OrderViewModel(
     }
 
     val employees = orders.employees
+    fun observeDetails(number: Int) = orders.observe(number).catch {
+        if (it is CancellationException) throw it
+        Log.e("Order", "Cannot load order details", it)
+        state.update { current -> current.copy(error = "Не удалось загрузить заказ") }
+    }
+
     fun list(filter: OrderFilter, limit: StateFlow<Int>) = orders.list(filter, limit).catch {
         if (it is CancellationException) throw it
         Log.e("Order", "Cannot load orders", it)
@@ -93,10 +99,7 @@ class OrderViewModel(
                     else state.update { if (it.details == id) it.copy(details = null) else it }
                 }
             }
-            is OrderAction.Advance -> write {
-                orders.advance(action.order)
-                state.update { if (it.details == action.order.number) it.copy(details = null) else it }
-            }
+            is OrderAction.Advance -> write { orders.advance(action.order) }
             is OrderAction.Search -> state.update { it.copy(search = action.value) }
             is OrderAction.Category -> state.update { it.selectCategory(action.value, action.fromOverflow) }
             is OrderAction.SelectType -> write { editor?.selectType(action.type) }

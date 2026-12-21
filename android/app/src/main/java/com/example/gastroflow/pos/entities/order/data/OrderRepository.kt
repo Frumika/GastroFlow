@@ -98,7 +98,8 @@ class OrderRepository(private val database: PosDatabase) {
 
     suspend fun advance(order: Order) = database.withTransaction {
         val row = dao.findOrder(order.number) ?: return@withTransaction
-        if (row.status != order.status.name) return@withTransaction
+        if (row.status != order.status.name || row.paymentStatus != order.paymentStatus.name) return@withTransaction
+        if (order.canSendToKitchen && !dao.hasItems(order.number)) return@withTransaction
         val next = order.nextStatus ?: return@withTransaction
         dao.updateOrder(row.copy(
             status = next.name,

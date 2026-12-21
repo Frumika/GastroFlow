@@ -9,6 +9,19 @@ class OrderDetailsTest {
     private val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000, 3)))), 1)
 
     @Test
+    fun fulfillmentCanAdvanceWithoutEditingTheOrder() {
+        for (payment in PaymentStatus.entries) {
+            val current = order.copy(paymentStatus = payment)
+            assertEquals(OrderStatus.Cooking, current.nextStatus)
+            assertEquals(OrderStatus.Cooking, current.copy(status = OrderStatus.Placed).nextStatus)
+            assertEquals(OrderStatus.Ready, current.copy(status = OrderStatus.Cooking).nextStatus)
+            val issued = current.copy(status = OrderStatus.Ready).nextStatus
+            assertEquals(if (payment == PaymentStatus.Paid) OrderStatus.Closed else OrderStatus.Issued, issued)
+            assertNull(current.copy(status = OrderStatus.Issued).nextStatus)
+        }
+    }
+
+    @Test
     fun onlyActiveOrdersWithOutstandingPaymentAreEditable() {
         for (status in OrderStatus.entries) {
             for (payment in PaymentStatus.entries) {

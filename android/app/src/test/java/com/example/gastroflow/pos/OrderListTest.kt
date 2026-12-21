@@ -74,6 +74,6 @@ class OrderListTest {
         assertEquals(OrderStatus.Issued, partial.nextStatus)
         assertEquals(OrderStatus.Issued, ready.nextStatus)
         assertEquals(OrderStatus.Closed, paid.nextStatus)
-        assertNull(order.nextStatus)
+        assertEquals(OrderStatus.Cooking, order.nextStatus)
     }
 }

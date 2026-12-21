@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderStatus
+import com.example.gastroflow.pos.entities.order.model.nextStatus
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.ui.list.label
 import com.example.gastroflow.pos.pages.order.ui.list.paymentColor
@@ -34,7 +35,22 @@ internal fun ActiveOrderDetailsScreen(order: Order, onAction: (OrderAction) -> U
             InfoRow("Создан", orderTime(order.createdAt))
         }
         if (order.canEdit) PaymentCard(order, onAction)
+        else DetailsCard { FulfillmentButton(order, onAction, Modifier.fillMaxWidth()) }
     }
+}
+
+@Composable
+private fun FulfillmentButton(order: Order, onAction: (OrderAction) -> Unit, modifier: Modifier) {
+    val label = when (order.status) {
+        OrderStatus.Open, OrderStatus.Placed -> "На кухню"
+        OrderStatus.Cooking -> "Готов"
+        OrderStatus.Ready -> "Выдать"
+        OrderStatus.Issued -> "Выдан"
+        else -> return
+    }
+    AppButton(label, { onAction(OrderAction.Advance(order)) },
+        modifier.heightIn(min = 56.dp), enabled = order.nextStatus != null,
+        type = ButtonType.Secondary, size = ComponentSize.Small)
 }
 
 @Composable
@@ -49,18 +65,7 @@ private fun PaymentCard(order: Order, onAction: (OrderAction) -> Unit) {
         }
         HorizontalDivider(Modifier.padding(vertical = 18.dp), color = colors.graphicDisabled)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val action = when (order.status) {
-                OrderStatus.Open, OrderStatus.Placed -> "На кухню"
-                OrderStatus.Cooking -> "Готов"
-                OrderStatus.Ready -> "Выдать"
-                else -> null
-            }
-            if (action != null) {
-                AppButton(action, {
-                    onAction(if (order.canSendToKitchen) OrderAction.SendToKitchen else OrderAction.Advance(order))
-                }, Modifier.weight(.45f).heightIn(min = 56.dp),
-                    type = ButtonType.Secondary, size = ComponentSize.Small)
-            }
+            FulfillmentButton(order, onAction, Modifier.weight(.45f))
             AppButton("Оплатить", { notifier.show("Оплата пока в разработке") },
                 Modifier.weight(.55f).heightIn(min = 56.dp), size = ComponentSize.Small)
         }

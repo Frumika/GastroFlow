@@ -18,7 +18,29 @@ class OrderDetailsScreenTest {
     private val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)))), 1)
 
     @Test
-    fun activeActionsAreHiddenAfterPayment() {
+    fun fulfillmentRemainsAvailableRegardlessOfPayment() {
+        var current by mutableStateOf(order)
+        var action: OrderAction? = null
+        compose.setContent {
+            AppTheme { AppNotifierHost { ActiveOrderDetailsScreen(current) { action = it } } }
+        }
+        for (payment in PaymentStatus.entries) {
+            for ((stage, label) in listOf(
+                OrderStatus.Open to "На кухню", OrderStatus.Placed to "На кухню",
+                OrderStatus.Cooking to "Готов", OrderStatus.Ready to "Выдать",
+            )) {
+                compose.runOnIdle { current = order.copy(paymentStatus = payment, status = stage) }
+                compose.onNodeWithText(label).assertIsEnabled().performClick()
+                compose.runOnIdle { assertEquals(OrderAction.Advance(current), action) }
+            }
+        }
+        compose.runOnIdle { current = order.copy(status = OrderStatus.Issued) }
+        compose.onNode(hasText("Выдан") and hasClickAction()).assertIsNotEnabled()
+        compose.onNodeWithText("Оплатить").assertIsEnabled()
+    }
+
+    @Test
+    fun editingAndPaymentAreHiddenAfterPayment() {
         var current by mutableStateOf(order)
         val actions = mutableListOf<OrderAction>()
         compose.setContent {
@@ -34,7 +56,7 @@ class OrderDetailsScreenTest {
         compose.onNodeWithText("К оплате").assertDoesNotExist()
         compose.onNodeWithText("К заказам").performClick()
         compose.runOnIdle {
-            assertEquals(listOf(OrderAction.Resume(order), OrderAction.SendToKitchen,
+            assertEquals(listOf(OrderAction.Resume(order), OrderAction.Advance(order),
                 OrderAction.CancelOrder, OrderAction.CloseDetails), actions)
         }
     }

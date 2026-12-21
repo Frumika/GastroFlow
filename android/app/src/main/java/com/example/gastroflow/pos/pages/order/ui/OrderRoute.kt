@@ -40,11 +40,20 @@ fun OrderRoute(viewModel: OrderViewModel, employee: String, history: Boolean) {
         val source = remember(filter) { viewModel.list(filter, limit) }
         val window by key(filter) { source.collectAsStateWithLifecycle<OrderWindow?>(null) }
         val listState = rememberSaveableStateHolder()
-        val detail = window?.rows?.find { it.number == state.details }
+        // При смене статуса заказ может выйти за пределы текущей выборки.
+        val detail = state.details?.let { number ->
+            key(number) {
+                val source = remember { viewModel.observeDetails(number) }
+                source.collectAsStateWithLifecycle(window?.rows?.find { it.number == number }).value
+            }
+        }
         val close = { viewModel.handle(OrderAction.CloseDetails) }
+        LaunchedEffect(detail?.status, history) {
+            if (detail != null && detail.status.historical != history) close()
+        }
         BackHandler(enabled = detail != null, onBack = close)
         when {
-            detail == null -> listState.SaveableStateProvider("orders") {
+            detail == null || detail.status.historical != history -> listState.SaveableStateProvider("orders") {
                 OrdersScreen(window, filter, employees,
                     onFilter = { filter = it },
                     onMore = { if (limit.compareAndSet(it, it + BATCH_SIZE)) requested = it + BATCH_SIZE },
