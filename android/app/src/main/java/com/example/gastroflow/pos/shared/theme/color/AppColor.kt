@@ -40,6 +40,7 @@ data class AppColor(
     val fontPrimary: Color,
     val fontSecondary: Color,
     val fontTertiary: Color,
+    val fontQuadruple: Color,
     val fontAccent: Color,
     val fontDisabled: Color,
     val fontPositive: Color,

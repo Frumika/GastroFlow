@@ -27,6 +27,7 @@ val DarkTheme = AppColor(
     fontPrimary = Color(0xFF0C2058),
     fontSecondary = Color(0xFFA9BCFF),
     fontTertiary = Color(0xFFF2F5FC),
+    fontQuadruple = Color(0xFFB6C2D6),
     fontAccent = Color(0xFFFFB4AE),
     fontDisabled = Color(0xFFB6C2D6),
     fontPositive = Color(0xFF77DFB2),

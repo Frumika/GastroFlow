@@ -2,9 +2,6 @@ package com.example.gastroflow.pos.pages.login.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -13,13 +10,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -29,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.pages.login.model.LoginUiState
 import com.example.gastroflow.pos.pages.login.model.PIN_LENGTH
 import com.example.gastroflow.pos.shared.theme.Theme
+import com.example.gastroflow.pos.shared.ui.numpadbutton.NumButton
+import com.example.gastroflow.pos.shared.ui.numpadbutton.NumpadButtonType
 import com.example.gastroflow.pos.widgets.header.ui.AppHeaderStyle
 import com.example.gastroflow.pos.widgets.header.ui.logo.LogoStyle
 
@@ -44,15 +39,23 @@ internal fun LoginScreen(
         topBar = { LoginHeader() },
     ) { padding ->
         BoxWithConstraints(
-            Modifier.fillMaxSize().padding(padding).padding(12.dp),
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(12.dp),
             contentAlignment = Alignment.Center,
         ) {
             val keyHeight = ((maxHeight - 336.dp) / 4).coerceIn(52.dp, 82.dp)
             Column(
-                Modifier.widthIn(max = LoginStyle.cardWidth).fillMaxWidth()
+                Modifier
+                    .widthIn(max = LoginStyle.cardWidth)
+                    .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .background(Theme.color.backgroundPrimary, LoginStyle.cardShape)
-                    .padding(horizontal = if (maxWidth < 480.dp) 16.dp else 48.dp, vertical = 36.dp),
+                    .padding(
+                        horizontal = if (maxWidth < 480.dp) 16.dp else 48.dp,
+                        vertical = 36.dp
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -79,9 +82,12 @@ internal fun LoginScreen(
 @Composable
 private fun LoginHeader() {
     Row(
-        Modifier.fillMaxWidth().background(AppHeaderStyle.backgroundColor)
+        Modifier
+            .fillMaxWidth()
+            .background(AppHeaderStyle.backgroundColor)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-            .heightIn(min = 72.dp).padding(horizontal = 28.dp),
+            .heightIn(min = 72.dp)
+            .padding(horizontal = 28.dp),
         horizontalArrangement = Arrangement.spacedBy(48.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -121,38 +127,48 @@ private fun PinStatus(state: LoginUiState) {
 @Composable
 private fun Keypad(height: Dp, onDigit: (Int) -> Unit, onReset: () -> Unit, onErase: () -> Unit) {
     val spacing = Arrangement.spacedBy(LoginStyle.keySpacing)
+
     Column(verticalArrangement = spacing) {
         repeat(3) { row ->
             Row(horizontalArrangement = spacing) {
                 repeat(3) { column ->
                     val digit = row * 3 + column + 1
-                    PinKey(digit.toString(), height) { onDigit(digit) }
+                    NumButton(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(height),
+                        text = digit.toString(),
+                        type = NumpadButtonType.Digit,
+                        onClick = { onDigit(digit) }
+                    )
                 }
             }
         }
         Row(horizontalArrangement = spacing) {
-            PinKey("Сбросить", height, Theme.color.fontDisabled, onReset)
-            PinKey("0", height) { onDigit(0) }
-            PinKey("Стереть", height, Theme.color.fontSecondary, onErase)
+            NumButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(height),
+                text = "Сбросить",
+                type = NumpadButtonType.Secondary,
+                onClick = onReset
+            )
+            NumButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(height),
+                text = "0",
+                type = NumpadButtonType.Digit,
+                onClick = { onDigit(0) }
+            )
+            NumButton(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(height),
+                text = "Стереть",
+                type = NumpadButtonType.Primary,
+                onClick = onErase
+            )
         }
-    }
-}
-
-@Composable
-private fun RowScope.PinKey(label: String, height: Dp, actionColor: Color? = null, onClick: () -> Unit) {
-    val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val isDigit = actionColor == null
-    Box(
-        Modifier.weight(1f).heightIn(min = height)
-            .background(LoginStyle.keyBackground(isDigit, pressed), LoginStyle.keyShape)
-            .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            style = if (isDigit) LoginStyle.number else Theme.typography.labelMedium,
-            color = actionColor ?: Theme.color.fontTertiary,
-        )
     }
 }

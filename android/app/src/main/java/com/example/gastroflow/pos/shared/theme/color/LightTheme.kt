@@ -36,6 +36,7 @@ val LightTheme = AppColor(
     fontPrimary = White100,
     fontSecondary = Blue400,
     fontTertiary = Blue950,
+    fontQuadruple = Gray400,
     fontAccent = Red400,
     fontDisabled = Gray400,
     fontPositive = Green400,
