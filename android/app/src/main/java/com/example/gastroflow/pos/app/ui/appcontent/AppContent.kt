@@ -35,7 +35,7 @@ fun AppContent(
     historyViewModel: HistoryViewModel,
     darkTheme: Boolean,
     onToggleTheme: () -> Unit,
-    onExitShift: (Boolean) -> Unit,
+    onExitShift: () -> Unit,
 ) {
     val notifier = remember { AppNotifier() }
     var section by rememberSaveable { mutableStateOf(AppSection.Orders) }
@@ -53,8 +53,7 @@ fun AppContent(
                 darkTheme = darkTheme,
                 onToggleTheme = onToggleTheme,
                 onProfileAction = { action ->
-                    if (action == ProfileAction.ExitShift) onExitShift(true)
-                    else if (action == ProfileAction.SwitchEmployee) onExitShift(false)
+                    if (action == ProfileAction.ExitShift) onExitShift()
                     else notifier.show("Действия профиля пока недоступны")
                 },
                 modifier = Modifier.windowInsetsPadding(

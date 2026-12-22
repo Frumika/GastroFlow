@@ -18,6 +18,22 @@ class RegisterDatabaseTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     @Test
+    fun loginHeaderReadsLocalRegisterAndVenueBeforeOpeningShift() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val employees = EmployeeRepository(db, context)
+            assertEquals("Касса № 1", employees.registerLabel.first())
+            assertNull(db.register().openShift(LOCAL_REGISTER))
+            db.openHelper.writableDatabase.execSQL("UPDATE venues SET name = 'Кафе'")
+            db.openHelper.writableDatabase.execSQL("UPDATE registers SET name = 'Касса № 7'")
+            assertEquals("Кафе · Касса № 7", employees.registerLabel.first())
+            assertNull(db.register().openShift(LOCAL_REGISTER))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun twoEmployeesShareShiftAndKeepDistinctOrderAndPaymentAttribution() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
         try {
@@ -29,8 +45,8 @@ class RegisterDatabaseTest {
             assertEquals((1..20).toList(), orders.tables.first())
             val id = orders.create(first.fullName)
             orders.editor(id).add("coffee", "Кофе", 15000)
-            employees.finish(first, closeShift = false)
-            val second = employees.start(3).employee
+            // Повторный вход после перезапуска приложения с незакрытой сменой.
+            val second = EmployeeRepository(db, context).start(3).employee
             assertEquals(first.shiftId, second.shiftId)
             actor = ShiftEmployeeRow(second.shiftId, second.id)
             val order = requireNotNull(orders.observe(id).first())
@@ -42,7 +58,7 @@ class RegisterDatabaseTest {
             val events = orders.history(id).first()
             assertEquals(listOf("ORDER_CREATE", "LINE_ADD", "PAYMENT_COMPLETE", "STATUS_Placed"), events.map { it.action })
             assertEquals(listOf(first.id, first.id, second.id, second.id), events.map { it.employeeId })
-            employees.finish(second, closeShift = true)
+            employees.finish(second)
             assertNull(db.register().openShift(LOCAL_REGISTER))
             val next = EmployeeRepository(db, context).start(first.id)
             assertNotEquals(first.shiftId, next.employee.shiftId)

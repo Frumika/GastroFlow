@@ -29,10 +29,10 @@ fun GastroFlowApp(
         LoginRoute(loginViewModel, login) { employee ->
             val orders = orderViewModel()
             val history = historyViewModel()
-            AppContent(employee, orders, history, login.darkTheme, loginViewModel::toggleTheme) { closeShift ->
+            AppContent(employee, orders, history, login.darkTheme, loginViewModel::toggleTheme) {
                 orders.resetSessionUi()
                 history.reset()
-                loginViewModel.signOut(closeShift)
+                loginViewModel.signOut()
             }
         }
     }

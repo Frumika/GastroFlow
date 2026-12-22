@@ -4,6 +4,5 @@ enum class ProfileAction {
     OpenProfile,
     OpenSettings,
     OpenShiftReport,
-    SwitchEmployee,
     ExitShift,
 }

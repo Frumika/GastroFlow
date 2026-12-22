@@ -8,6 +8,7 @@ import com.example.gastroflow.pos.entities.employee.data.DemoEmployees
 import com.example.gastroflow.pos.entities.employee.model.Employee
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
 
 internal const val PIN_LENGTH = 4
 
@@ -25,6 +26,7 @@ class LoginViewModel(
 ) : ViewModel() {
     private val state = MutableStateFlow(LoginUiState())
     val uiState = state.asStateFlow()
+    val registerLabel = sessions.registerLabel.catch { emit(null) }
 
     // В UI передаём только длину PIN. Сам код не сохраняем при завершении процесса.
     private var pin = ""
@@ -90,10 +92,10 @@ class LoginViewModel(
         state.value = LoginUiState()
     }
 
-    fun signOut(closeShift: Boolean = true) {
+    fun signOut() {
         val employee = state.value.employee ?: return
         perform {
-            sessions.finish(employee, closeShift)
+            sessions.finish(employee)
             state.value = LoginUiState()
         }
     }

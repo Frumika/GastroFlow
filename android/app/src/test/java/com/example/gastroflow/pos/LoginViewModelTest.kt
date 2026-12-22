@@ -11,11 +11,12 @@ import org.junit.Test
 class LoginViewModelTest {
     private val saved = mutableMapOf<Long, Boolean>()
     private val themes = object : EmployeeSessions {
+        override val registerLabel = kotlinx.coroutines.flow.flowOf("Касса № 7")
         override suspend fun start(id: Long): LoginSession {
             val row = DemoEmployees.rows.first { it.id == id }
             return LoginSession(Employee(id, row.name, row.surname, row.role, "09:00", 1), saved[id] ?: false)
         }
-        override suspend fun finish(employee: Employee, closeShift: Boolean) = Unit
+        override suspend fun finish(employee: Employee) = Unit
         override suspend fun setDark(id: Long, dark: Boolean) {
             saved[id] = dark
         }

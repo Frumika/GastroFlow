@@ -4,8 +4,13 @@ import androidx.room.*
 import com.example.gastroflow.pos.database.tables.*
 import kotlinx.coroutines.flow.Flow
 
+data class RegisterInfo(val venueName: String, val registerName: String)
+
 @Dao
 interface RegisterDao {
+    @Query("""SELECT v.name AS venueName, r.name AS registerName
+        FROM registers r JOIN venues v ON v.id = r.venueId WHERE r.id = :registerId""")
+    fun observeRegister(registerId: Long): Flow<RegisterInfo?>
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertVenue(venue: VenueRow)
 

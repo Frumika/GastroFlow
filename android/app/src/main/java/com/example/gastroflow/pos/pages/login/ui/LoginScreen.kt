@@ -30,6 +30,7 @@ import com.example.gastroflow.pos.widgets.header.ui.logo.LogoStyle
 
 @Composable
 internal fun LoginScreen(
+    registerLabel: String?,
     state: LoginUiState,
     onDigit: (Int) -> Unit,
     onReset: () -> Unit,
@@ -37,7 +38,7 @@ internal fun LoginScreen(
 ) {
     Scaffold(
         containerColor = Theme.color.backgroundSecondary,
-        topBar = { LoginHeader() },
+        topBar = { LoginHeader(registerLabel) },
     ) { padding ->
         BoxWithConstraints(
             Modifier
@@ -80,7 +81,7 @@ internal fun LoginScreen(
 }
 
 @Composable
-private fun LoginHeader() {
+private fun LoginHeader(registerLabel: String?) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -92,7 +93,10 @@ private fun LoginHeader() {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text("GastroFlow", style = LogoStyle.textStyle, color = Theme.color.fontSecondary)
-        Text("Касса № 1", style = Theme.typography.labelSmall, color = Theme.color.fontDisabled)
+        registerLabel?.let {
+            Text(it, style = Theme.typography.labelSmall, color = Theme.color.fontDisabled,
+                maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
     }
 }
 
