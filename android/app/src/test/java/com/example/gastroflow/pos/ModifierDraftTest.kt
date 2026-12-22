@@ -8,7 +8,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class ModifierDraftTest {
-    private val dish = Dish("burger", "Чизбургер", 39_000, "Бургеры", true, listOf(
+    private val dish = Dish("burger", "Чизбургер", 39_000, listOf(
         ModifierGroup("Размер", ModifierKind.Size, listOf(
             ModifierOption("normal", "Обычный", 0, true), ModifierOption("double", "Двойной", 20_000, false))),
         ModifierGroup("Состав", ModifierKind.Ingredients, listOf(

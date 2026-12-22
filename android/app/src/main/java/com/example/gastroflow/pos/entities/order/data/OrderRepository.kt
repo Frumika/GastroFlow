@@ -30,6 +30,9 @@ import com.example.gastroflow.pos.entities.order.model.OrderWindow
 import com.example.gastroflow.pos.entities.order.model.Payment
 import com.example.gastroflow.pos.entities.order.model.PaymentStatus
 import com.example.gastroflow.pos.entities.order.model.OrderWorkflow
+import com.example.gastroflow.pos.database.tables.ActionRow
+import com.example.gastroflow.pos.database.tables.ShiftEmployeeRow
+import com.example.gastroflow.pos.database.tables.LOCAL_REGISTER
 import java.util.UUID
 import kotlinx.coroutines.flow.*
 
@@ -44,7 +47,20 @@ private fun OrderRow.workflow() = OrderWorkflow(
     OrderStatus.valueOf(status), PaymentStatus.valueOf(paymentStatus), kitchenBaseline != null,
 )
 
-class OrderRepository(private val database: PosDatabase) {
+private suspend fun PosDatabase.record(actor: ShiftEmployeeRow?, orderId: Int, action: String) {
+    if (actor == null) return
+    check(register().openShift(LOCAL_REGISTER)?.id == actor.shiftId)
+    register().log(ActionRow(shiftId = actor.shiftId, employeeId = actor.employeeId,
+        orderId = orderId, action = action))
+}
+
+class OrderRepository(
+    private val database: PosDatabase,
+    private val session: () -> ShiftEmployeeRow? = { null },
+) {
+    val tables = database.register().tables(LOCAL_REGISTER)
+    fun history(orderId: Int) = database.register().history(orderId)
+
     private val dao = database.order()
 
     fun observe(id: Int) = dao.observe(id).map { it?.toModel() }
@@ -91,9 +107,13 @@ class OrderRepository(private val database: PosDatabase) {
         if (order != expected) return@withTransaction null
         val result = order.settle(request) ?: return@withTransaction null
         val now = System.currentTimeMillis()
+        val actor = session()
+        database.record(actor, order.number, if (result.complete) "PAYMENT_COMPLETE" else "PAYMENT_PARTIAL")
+        if (result.status != order.status) database.record(actor, order.number, "STATUS_${result.status.name}")
         with(result.receipt) {
             dao.insertPayment(PaymentRow(orderId = order.number, guest = guest, cash = cash,
-                card = card, received = request.received, discount = discount, createdAt = now))
+                card = card, received = request.received, discount = discount, createdAt = now,
+                employeeId = actor?.employeeId, shiftId = actor?.shiftId))
         }
         dao.updateOrder(current.order.copy(
             status = result.status.name,
@@ -115,9 +135,13 @@ class OrderRepository(private val database: PosDatabase) {
         if (row.closedAt != null || !workflow.canEdit) return@withTransaction
         val next = (if (cancel) workflow.toCancelled() else workflow.toPlaced()) ?: return@withTransaction
         if (!dao.hasItems(id)) {
-            if (cancel) discardEmpty(id)
+            if (cancel) {
+                database.record(session(), id, "DRAFT_CANCEL")
+                discardEmpty(id)
+            }
             return@withTransaction
         }
+        database.record(session(), id, "STATUS_${next.name}")
         dao.updateOrder(row.copy(
             kitchenBaseline = null, statusBeforeEdit = null,
             status = next.name,
@@ -135,8 +159,15 @@ class OrderRepository(private val database: PosDatabase) {
 
     suspend fun create(employee: String): Int = database.withTransaction {
         val id = (dao.lastNumber() ?: 147) + 1
-        for (empty in dao.emptyOrders()) discardEmpty(empty)
-        dao.insertOrder(OrderRow(id, DEFAULT_TABLE, System.currentTimeMillis(), employee))
+        val actor = session()
+        for (empty in dao.emptyOrders()) {
+            database.record(actor, empty, "DRAFT_DISCARD")
+            discardEmpty(empty)
+        }
+        val table = database.register().defaultTable(LOCAL_REGISTER, DEFAULT_TABLE) ?: DEFAULT_TABLE
+        dao.insertOrder(OrderRow(id, table, System.currentTimeMillis(), employee,
+            employeeId = actor?.employeeId, shiftId = actor?.shiftId))
+        database.record(actor, id, "ORDER_CREATE")
         dao.addGuest(id)
         id
     }
@@ -150,13 +181,14 @@ class OrderRepository(private val database: PosDatabase) {
         GuestProfile(it.id, "${it.firstName} ${it.lastName}".trim(), it.phone)
     }
 
-    fun editor(id: Int) = OrderEditor(database, id)
+    fun editor(id: Int) = OrderEditor(database, id, session())
 
     suspend fun advance(order: Order) = database.withTransaction {
         val row = dao.findOrder(order.number)?.withoutPaidKitchenDraft() ?: return@withTransaction
         if (row.status != order.status.name || row.paymentStatus != order.paymentStatus.name) return@withTransaction
         if (order.kitchenChanges != (row.kitchenBaseline != null) || !dao.hasItems(order.number)) return@withTransaction
         val next = order.workflow.next() ?: return@withTransaction
+        database.record(session(), order.number, "STATUS_${next.name}")
         dao.updateOrder(row.copy(
             status = next.name, kitchenBaseline = null, statusBeforeEdit = null,
             closedAt = if (next.historical) System.currentTimeMillis() else null,
@@ -166,7 +198,11 @@ class OrderRepository(private val database: PosDatabase) {
 
 internal class BelowPaidAmount : IllegalStateException()
 
-class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
+class OrderEditor(
+    private val database: PosDatabase,
+    private val orderId: Int,
+    private val actor: ShiftEmployeeRow?,
+) {
     private val dao = database.order()
 
     private suspend fun kitchenSnapshot(row: OrderRow): String {
@@ -184,12 +220,13 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
     }
 
     // Проверяем сохранённое состояние в той же транзакции, что и изменение.
-    private suspend fun <T> edit(affectsKitchen: Boolean = true, block: suspend () -> T): T? = database.withTransaction {
+    private suspend fun <T> edit(action: String?, affectsKitchen: Boolean = true, block: suspend () -> T): T? = database.withTransaction {
         val row = dao.findOrder(orderId) ?: return@withTransaction null
         val workflow = row.workflow()
         if (row.closedAt != null || !workflow.canEdit) return@withTransaction null
         val track = affectsKitchen && workflow.tracksKitchenChanges
         val baseline = if (track) row.kitchenBaseline ?: kitchenSnapshot(row) else null
+        val before = if (action != null && actor != null) dao.read(orderId) else null
         val result = block()
         var updated = requireNotNull(dao.findOrder(orderId))
         if (baseline != null) {
@@ -222,11 +259,15 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
             }
         }
         if (updated != row) dao.updateOrder(updated)
+        if (before != null && action != null && before != dao.read(orderId)) {
+            database.record(actor, orderId, action)
+            if (updated.status != row.status) database.record(actor, orderId, "STATUS_${updated.status}")
+        }
         result
     }
 
     // Возвращаем актуальный заказ гостя, если его удаление ещё нужно подтвердить.
-    suspend fun removeGuest(number: Long, confirmed: Guest? = null): Guest? = edit {
+    suspend fun removeGuest(number: Long, confirmed: Guest? = null): Guest? = edit("GUEST_REMOVE") {
         val current = dao.currentGuest(orderId)
         val guest = current.toModel()
         if (guest.number != number) return@edit null
@@ -241,7 +282,7 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
     }
 
     suspend fun setProfile(number: Long, profileId: Long?, draft: NewGuestProfile? = null) =
-        edit(affectsKitchen = false) {
+        edit("GUEST_PROFILE", affectsKitchen = false) {
             val guest = dao.currentGuest(orderId).guest
             if (guest.label != number) return@edit false
             val id = if (draft == null) profileId else {
@@ -254,17 +295,17 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
             true
         }
 
-    suspend fun selectType(type: OrderType) = edit { dao.setTakeaway(orderId, type == OrderType.Takeaway) }
-    suspend fun selectTable(number: Int) = edit { dao.selectTable(orderId, number) }
-    suspend fun addGuest() = edit(affectsKitchen = false) { dao.addGuest(orderId) }
-    suspend fun select(number: Long) = edit(affectsKitchen = false) { dao.select(orderId, number) }
-    suspend fun remove(id: String) = edit { dao.remove(orderId, id) }
+    suspend fun selectType(type: OrderType) = edit("ORDER_TYPE_${type.name}") { dao.setTakeaway(orderId, type == OrderType.Takeaway) }
+    suspend fun selectTable(number: Int) = edit("TABLE_$number") { dao.selectTable(orderId, number) }
+    suspend fun addGuest() = edit("GUEST_ADD", affectsKitchen = false) { dao.addGuest(orderId) }
+    suspend fun select(number: Long) = edit(null, affectsKitchen = false) { dao.select(orderId, number) }
+    suspend fun remove(id: String) = edit("LINE_REMOVE") { dao.remove(orderId, id) }
 
     suspend fun add(dishId: String, name: String, price: Long) =
         configure(OrderLine("", dishId, name, price))
 
     // Идентификатор пуст только у новой позиции. Правка применяется ко всей строке.
-    suspend fun configure(line: OrderLine) = edit {
+    suspend fun configure(line: OrderLine) = edit(if (line.id.isEmpty()) "LINE_ADD" else "LINE_EDIT") {
         val current = dao.currentGuest(orderId)
         val guest = current.guest.number
         val lines = current.toModel().lines
@@ -286,7 +327,7 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
         }
     }
 
-    suspend fun change(id: String, delta: Int) = edit {
+    suspend fun change(id: String, delta: Int) = edit("LINE_QUANTITY") {
         val row = dao.find(orderId, id) ?: return@edit
         val updated = row.toModel().changeQuantity(delta)
         if (updated == null) dao.remove(orderId, id) else dao.save(updated.toRow(row.guestNumber))

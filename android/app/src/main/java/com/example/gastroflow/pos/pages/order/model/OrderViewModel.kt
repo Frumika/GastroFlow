@@ -52,21 +52,25 @@ class OrderViewModel(
             val editing = state.map { it.editing }.distinctUntilChanged().flatMapLatest { id ->
                 if (id == null) flowOf(null) else orders.observe(id)
             }
-            combine(menu.dishes, editing) { dishes, order -> dishes to order }
-                .collect { (dishes, order) ->
-                    state.update {
-                        if (it.editing != order?.number) it
-                        else if (order != null && !order.canEdit) it.copy(editing = null, draft = null, loading = false,
-                            guestProfiles = null, pendingGuestRemoval = null, search = "", category = HITS)
-                        else {
-                            val draft = it.draft?.takeIf { draft ->
-                                order?.selected == it.order.selected && (draft.original == null ||
-                                    order?.guest?.lines?.contains(draft.original) == true)
-                            }
-                            it.copy(dishes = dishes, order = order ?: Order(emptyList(), 1), loading = false, draft = draft)
+            val selection = state.map { it.category }.distinctUntilChanged().flatMapLatest { category ->
+                menu.dishes(category).map { category to it }
+            }
+            combine(selection, editing, menu.categories, orders.tables) { (category, dishes), order, names, tables ->
+                state.update {
+                    if (it.editing != order?.number || it.category != category) it
+                    else if (names.isNotEmpty() && category !in names) it.selectCategory(names.first(), false)
+                    else if (order != null && !order.canEdit) it.copy(editing = null, draft = null, loading = false,
+                        guestProfiles = null, pendingGuestRemoval = null, search = "", category = HITS)
+                    else {
+                        val draft = it.draft?.takeIf { draft ->
+                            order?.selected == it.order.selected && (draft.original == null ||
+                                order?.guest?.lines?.contains(draft.original) == true)
                         }
+                        it.copy(menuCategories = names, tables = tables, dishes = dishes,
+                            order = order ?: Order(emptyList(), 1), loading = false, draft = draft)
                     }
                 }
+            }.collect()
         }
     }
 
@@ -137,12 +141,16 @@ class OrderViewModel(
                 state.update { it.copy(pendingGuestRemoval = null) }
                 removeGuest(guest.number, guest)
             }
-            is OrderAction.Configure -> state.update { current ->
-                val dish = current.dishes.find { it.id == action.dishId } ?: return@update current
-                val line = action.lineId?.let { id ->
-                    current.order.guest?.lines?.find { it.id == id && it.dishId == dish.id } ?: return@update current
+            is OrderAction.Configure -> write {
+                // Строка заказа может относиться к другой категории.
+                val dish = menu.find(action.dishId) ?: return@write
+                state.update { current ->
+                    if (current.editing == null) return@update current
+                    val line = action.lineId?.let { id ->
+                        current.order.guest?.lines?.find { it.id == id && it.dishId == dish.id } ?: return@update current
+                    }
+                    current.copy(draft = ModifierDraft(dish, line))
                 }
-                current.copy(draft = ModifierDraft(dish, line))
             }
             is OrderAction.SelectOption -> state.update {
                 it.copy(draft = it.draft?.select(action.id, action.delta))

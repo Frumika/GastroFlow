@@ -2,19 +2,25 @@ package com.example.gastroflow.pos
 
 import com.example.gastroflow.pos.pages.login.model.LoginUiState
 import com.example.gastroflow.pos.pages.login.model.LoginViewModel
-import com.example.gastroflow.pos.entities.employee.data.EmployeeThemePreferences
+import com.example.gastroflow.pos.entities.employee.data.*
+import com.example.gastroflow.pos.entities.employee.model.Employee
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.*
 import org.junit.Test
 
 class LoginViewModelTest {
     private val saved = mutableMapOf<Long, Boolean>()
-    private val themes = object : EmployeeThemePreferences {
-        override fun isDark(employeeId: Long) = saved[employeeId] ?: false
-        override fun setDark(employeeId: Long, dark: Boolean) {
-            saved[employeeId] = dark
+    private val themes = object : EmployeeSessions {
+        override suspend fun start(id: Long): LoginSession {
+            val row = DemoEmployees.rows.first { it.id == id }
+            return LoginSession(Employee(id, row.name, row.surname, row.role, "09:00", 1), saved[id] ?: false)
+        }
+        override suspend fun finish(employee: Employee, closeShift: Boolean) = Unit
+        override suspend fun setDark(id: Long, dark: Boolean) {
+            saved[id] = dark
         }
     }
-    private val login = LoginViewModel(themes)
+    private val login = LoginViewModel(themes, Dispatchers.Unconfined)
     private val state get() = login.uiState.value
     private fun enter(code: String) = code.forEach { login.enterDigit(it.digitToInt()) }
 
@@ -35,7 +41,7 @@ class LoginViewModelTest {
         login.signOut()
         enter("0000")
         assertFalse(state.darkTheme)
-        val restored = LoginViewModel(themes)
+        val restored = LoginViewModel(themes, Dispatchers.Unconfined)
         "1234".forEach { restored.enterDigit(it.digitToInt()) }
         assertTrue(restored.uiState.value.darkTheme)
         restored.signOut()

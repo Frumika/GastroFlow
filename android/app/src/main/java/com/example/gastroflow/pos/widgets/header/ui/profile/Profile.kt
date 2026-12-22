@@ -70,6 +70,11 @@ internal fun Profile(
                 },
             )
 
+            ProfileMenuItem(
+                text = "Сменить сотрудника",
+                onClick = { handleAction(ProfileAction.SwitchEmployee) },
+            )
+
             AppButton(
                 text = "Завершить смену",
                 type = ButtonType.Accent,

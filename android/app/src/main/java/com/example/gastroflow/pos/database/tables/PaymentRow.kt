@@ -7,8 +7,12 @@ import androidx.room.PrimaryKey
 
 @Entity(
     tableName = "payments",
-    foreignKeys = [ForeignKey(entity = OrderRow::class, parentColumns = ["id"], childColumns = ["orderId"])],
-    indices = [Index("orderId")],
+    foreignKeys = [
+        ForeignKey(EmployeeRow::class, ["id"], ["employeeId"]),
+        ForeignKey(ShiftRow::class, ["id"], ["shiftId"]),
+        ForeignKey(entity = OrderRow::class, parentColumns = ["id"], childColumns = ["orderId"]),
+    ],
+    indices = [Index("orderId"), Index("employeeId"), Index("shiftId")],
 )
 data class PaymentRow(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -19,4 +23,6 @@ data class PaymentRow(
     val received: Long,
     val discount: Long,
     val createdAt: Long,
+    val employeeId: Long? = null,
+    val shiftId: Long? = null,
 )

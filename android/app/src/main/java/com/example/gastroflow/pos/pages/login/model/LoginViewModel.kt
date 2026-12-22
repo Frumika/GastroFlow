@@ -1,7 +1,9 @@
 package com.example.gastroflow.pos.pages.login.model
 
 import androidx.lifecycle.ViewModel
-import com.example.gastroflow.pos.entities.employee.data.EmployeeThemePreferences
+import androidx.lifecycle.viewModelScope
+import com.example.gastroflow.pos.entities.employee.data.EmployeeSessions
+import kotlinx.coroutines.*
 import com.example.gastroflow.pos.entities.employee.data.DemoEmployees
 import com.example.gastroflow.pos.entities.employee.model.Employee
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,55 +15,86 @@ data class LoginUiState(
     val employee: Employee? = null,
     val darkTheme: Boolean = false,
     val digitCount: Int = 0,
+    val error: String? = null,
     val invalidPin: Boolean = false,
 )
 
-class LoginViewModel(private val themes: EmployeeThemePreferences) : ViewModel() {
+class LoginViewModel(
+    private val sessions: EmployeeSessions,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+) : ViewModel() {
     private val state = MutableStateFlow(LoginUiState())
     val uiState = state.asStateFlow()
 
     // В UI передаём только длину PIN. Сам код не сохраняем при завершении процесса.
     private var pin = ""
 
+    private var busy = false
+
+    private fun perform(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        viewModelScope.launch(dispatcher) {
+            try {
+                block()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                state.value = state.value.copy(digitCount = 0, error = "Ошибка базы данных. Повторите действие")
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun clearError() {
+        state.value = state.value.copy(error = null)
+    }
+
     fun enterDigit(digit: Int) {
-        if (state.value.employee != null || digit !in 0..9) return
+        if (busy || state.value.employee != null || digit !in 0..9) return
         pin += digit
         if (pin.length < PIN_LENGTH) {
             state.value = LoginUiState(digitCount = pin.length)
             return
         }
 
-        val employee = DemoEmployees.authenticate(pin)
+        val id = DemoEmployees.idFor(pin)
         pin = ""
-        state.value = LoginUiState(
-            employee = employee,
-            darkTheme = employee != null && themes.isDark(employee.id),
-            invalidPin = employee == null,
-        )
+        if (id == null) state.value = LoginUiState(invalidPin = true)
+        else perform {
+            val session = sessions.start(id)
+            state.value = LoginUiState(employee = session.employee, darkTheme = session.darkTheme)
+        }
     }
 
     fun toggleTheme() {
         val current = state.value
         val employee = current.employee ?: return
         val dark = !current.darkTheme
-        themes.setDark(employee.id, dark)
-        state.value = current.copy(darkTheme = dark)
+        perform {
+            sessions.setDark(employee.id, dark)
+            state.value = current.copy(darkTheme = dark)
+        }
     }
 
     fun erase() {
-        if (state.value.employee != null) return
+        if (busy || state.value.employee != null) return
         pin = pin.dropLast(1)
         state.value = LoginUiState(digitCount = pin.length)
     }
 
     fun reset() {
-        if (state.value.employee != null) return
+        if (busy || state.value.employee != null) return
         pin = ""
         state.value = LoginUiState()
     }
 
-    fun signOut() {
-        pin = ""
-        state.value = LoginUiState()
+    fun signOut(closeShift: Boolean = true) {
+        val employee = state.value.employee ?: return
+        perform {
+            sessions.finish(employee, closeShift)
+            state.value = LoginUiState()
+        }
     }
 }

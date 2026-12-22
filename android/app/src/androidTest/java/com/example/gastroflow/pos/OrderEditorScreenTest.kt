@@ -28,7 +28,7 @@ class OrderEditorScreenTest {
 
     @Test
     fun modifiersReplaceOnlyMenuAndCancelRestoresSearch() {
-        val dish = Dish("coffee", "Капучино", 24_000, "Напитки", true, listOf(
+        val dish = Dish("coffee", "Капучино", 24_000, listOf(
             ModifierGroup("Объём", ModifierKind.Size, listOf(
                 ModifierOption("small", "300 мл", 0, true), ModifierOption("large", "400 мл", 6_000, false))),
         ))
@@ -146,7 +146,7 @@ class OrderEditorScreenTest {
 
     @Test
     fun tabletOrderHasReadableTextAndSeparateEditAndAddActions() {
-        val dish = Dish("wrap_chicken", "Ролл с курицей", 34_000, "Закуски", true)
+        val dish = Dish("wrap_chicken", "Ролл с курицей", 34_000)
         val lines = List(12) { OrderLine(it.toString(), "fries", "Картофель фри", 19_000) }
         val state = OrderUiState(
             order = Order(listOf(Guest(1, lines)), 1),
@@ -185,6 +185,7 @@ class OrderEditorScreenTest {
     fun tableListScrollsWithoutMovingFloorPlanAndGuestMenuShowsTotals() {
         val line = OrderLine("1", "fries", "Фри", 19_000, quantity = 2)
         val state = OrderUiState(
+            tables = (1..20).toList(),
             order = Order(listOf(Guest(1, listOf(line)), Guest(2, emptyList())), 1),
             loading = false,
         )

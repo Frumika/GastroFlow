@@ -39,7 +39,7 @@ class OrderDatabaseTest {
             store.initialize()
             val id = store.create("Кассир")
             val editor = store.editor(id)
-            val draft = ModifierDraft(menu.dishes.first().first { it.id == "burger" })
+            val draft = ModifierDraft(menu.dishes("Все").first().first { it.id == "burger" })
             val onion = draft.dish.groups.flatMap { it.options }.single { it.title == "Лук" }
             val changed = draft.select(onion.id, 1)
             editor.configure(draft.toLine())

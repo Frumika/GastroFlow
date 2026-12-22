@@ -1,20 +1,19 @@
 package com.example.gastroflow.pos.entities.employee.data
 
-import com.example.gastroflow.pos.entities.employee.model.Employee
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import com.example.gastroflow.pos.database.tables.EmployeeRow
 
-// Только тестовые профили кассы. Реальные учётные данные здесь не хранятся.
+// В коде остаются только начальное наполнение и демонстрационная проверка PIN.
 internal object DemoEmployees {
-    private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
+    val rows = listOf(
+        EmployeeRow(1, "Алексей", "Орлов", "Владелец"),
+        EmployeeRow(2, "Анна", "Котова", "Кассир"),
+        EmployeeRow(3, "Илья", "Соколов", "Кассир"),
+    )
 
-    fun authenticate(pin: String): Employee? {
-        val start = LocalTime.now().format(timeFormat)
-        return when (pin) {
-            "0000" -> Employee(1, "Алексей", "Орлов", "Владелец", start)
-            "1234" -> Employee(2, "Анна", "Котова", "Кассир", start)
-            "1111" -> Employee(3, "Илья", "Соколов", "Кассир", start)
-            else -> null
-        }
+    fun idFor(pin: String): Long? = when (pin) {
+        "0000" -> 1L
+        "1234" -> 2L
+        "1111" -> 3L
+        else -> null
     }
 }

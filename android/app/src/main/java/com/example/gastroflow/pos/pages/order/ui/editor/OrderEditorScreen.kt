@@ -54,7 +54,7 @@ fun OrderEditorScreen(state: OrderUiState, onAction: (OrderAction) -> Unit) {
                 val notifier = LocalNotifier.current
                 Row(Modifier.fillMaxSize().background(Theme.color.backgroundSecondary)) {
                     OrderPanel(
-                        state.order, { action ->
+                        state.order, state.tables, { action ->
                             if (state.draft == null) onAction(action)
                             else notifier.show("Сохраните или отмените изменения блюда")
                         },

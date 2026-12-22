@@ -1,6 +1,7 @@
 package com.example.gastroflow.pos.app
 
 import android.os.Bundle
+import com.example.gastroflow.pos.database.tables.ShiftEmployeeRow
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -9,7 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.gastroflow.pos.entities.employee.data.LocalEmployeeThemes
+import com.example.gastroflow.pos.entities.employee.data.EmployeeRepository
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.gastroflow.pos.app.ui.gastroflowapp.GastroFlowApp
@@ -23,11 +24,17 @@ import com.example.gastroflow.pos.pages.order.model.OrderViewModel
 class MainActivity : ComponentActivity() {
     private val loginViewModel by viewModels<LoginViewModel> {
         viewModelFactory {
-            initializer { LoginViewModel(LocalEmployeeThemes(applicationContext)) }
+            initializer { LoginViewModel(EmployeeRepository(database, applicationContext)) }
         }
     }
     private val database by lazy { PosDatabase.get(applicationContext) }
-    private val orders by lazy { OrderRepository(database) }
+    private val orders by lazy {
+        val login = loginViewModel.uiState
+        OrderRepository(database) {
+            val employee = requireNotNull(login.value.employee)
+            ShiftEmployeeRow(employee.shiftId, employee.id)
+        }
+    }
     private val historyViewModel by viewModels<HistoryViewModel> {
         viewModelFactory { initializer { HistoryViewModel(orders) } }
     }

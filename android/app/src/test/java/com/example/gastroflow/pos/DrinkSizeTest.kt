@@ -16,7 +16,7 @@ class DrinkSizeTest {
         val sizes = catalog.options.filter { it.groupId == group.id }.sortedBy { it.position }.map {
             ModifierOption(it.id, it.title, it.priceDelta, it.isDefault)
         }
-        return Dish(id, id, 24_000, "Напитки", true, listOf(ModifierGroup(group.title, ModifierKind.Size, sizes)))
+        return Dish(id, id, 24_000, listOf(ModifierGroup(group.title, ModifierKind.Size, sizes)))
     }
 
     @Test fun allDrinksHaveThreeVolumesWithOneBasePrice() {

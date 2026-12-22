@@ -1,29 +1,23 @@
 package com.example.gastroflow.pos.database
 
-import com.example.gastroflow.pos.database.tables.ModifierGroupRow
-import com.example.gastroflow.pos.database.tables.ModifierOptionRow
-import com.example.gastroflow.pos.database.tables.LineModifierRow
 import android.content.Context
-import com.example.gastroflow.pos.database.tables.GuestProfileRow
-import com.example.gastroflow.pos.database.tables.GuestProfileLink
+import com.example.gastroflow.pos.database.tables.*
+import com.example.gastroflow.pos.database.dao.RegisterDao
 import androidx.room.AutoMigration
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import com.example.gastroflow.pos.database.tables.DishRow
 import com.example.gastroflow.pos.database.dao.MenuDao
-import com.example.gastroflow.pos.database.tables.GuestRow
-import com.example.gastroflow.pos.database.tables.LineRow
 import com.example.gastroflow.pos.database.dao.OrderDao
-import com.example.gastroflow.pos.database.tables.OrderRow
-import com.example.gastroflow.pos.database.tables.PaymentRow
 
 @Database(
     entities = [DishRow::class, GuestRow::class, LineRow::class, OrderRow::class, PaymentRow::class,
-        GuestProfileRow::class, GuestProfileLink::class, ModifierGroupRow::class, ModifierOptionRow::class, LineModifierRow::class],
-    version = 10,
+        GuestProfileRow::class, GuestProfileLink::class, ModifierGroupRow::class, ModifierOptionRow::class, LineModifierRow::class,
+        CategoryRow::class, DishCategoryRow::class, EmployeeRow::class, VenueRow::class,
+        RegisterRow::class, DiningTableRow::class, ShiftRow::class, ShiftEmployeeRow::class, ActionRow::class],
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -34,6 +28,7 @@ import com.example.gastroflow.pos.database.tables.PaymentRow
     ],
 )
 abstract class PosDatabase : RoomDatabase() {
+    abstract fun register(): RegisterDao
     abstract fun menu(): MenuDao
     abstract fun order(): OrderDao
 
@@ -44,7 +39,7 @@ abstract class PosDatabase : RoomDatabase() {
         fun get(context: Context): PosDatabase =
             instance ?: Room.databaseBuilder(
                 context.applicationContext, PosDatabase::class.java, "pos.db"
-            ).addMigrations(MultipleOrders, PaymentStatuses, PartialPaymentAmount).build().also { instance = it }
+            ).addMigrations(MultipleOrders, PaymentStatuses, PartialPaymentAmount, RegisterMigration).build().also { instance = it }
     }
 }
 

@@ -10,6 +10,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OrderTest {
+    private val categories = listOf("Хиты", "Бургеры", "Закуски", "Напитки", "Десерты", "Все", "Салаты")
     private val coffee = OrderLine("1", "coffee", "Кофе", 24_050)
 
     @Test
@@ -49,21 +50,21 @@ class OrderTest {
 
     @Test
     fun searchRespectsCategoryAndCase() {
-        val dish = Dish("coffee", "Капучино", 24_000, "Напитки", true)
+        val dish = Dish("coffee", "Капучино", 24_000)
         val state = OrderUiState(dishes = listOf(dish), search = "  ПУЧ ")
         assertEquals(listOf(dish), state.visibleDishes)
-        assertTrue(state.copy(category = "Закуски").visibleDishes.isEmpty())
+        assertTrue(state.selectCategory("Закуски", false).visibleDishes.isEmpty())
         assertTrue(state.copy(search = "латте").visibleDishes.isEmpty())
     }
 
     @Test
     fun overflowSelectionMovesToFrontAndDisplacesLastVisibleCategory() {
-        val salad = Dish("caesar", "Цезарь", 38_000, "Салаты", true)
-        val state = OrderUiState(dishes = listOf(salad))
+        val salad = Dish("caesar", "Цезарь", 38_000)
+        val state = OrderUiState(menuCategories = categories, dishes = listOf(salad))
         val selected = state.selectCategory("Салаты", fromOverflow = true)
         assertEquals(listOf("Салаты", "Хиты", "Бургеры", "Закуски", "Напитки"), selected.categories.take(5))
         assertEquals(listOf("Десерты", "Все"), selected.categories.drop(5))
-        assertEquals(listOf(salad), selected.visibleDishes)
+        assertTrue(selected.visibleDishes.isEmpty())
         val regular = selected.selectCategory("Хиты", fromOverflow = false)
         assertEquals(selected.categories, regular.categories)
         assertEquals("Хиты", regular.category)
@@ -71,7 +72,7 @@ class OrderTest {
 
     @Test
     fun repeatedlyPromotingCategoriesKeepsEveryCategoryExactlyOnce() {
-        val state = OrderUiState()
+        val state = OrderUiState(menuCategories = categories)
         val reordered = listOf("Все", "Десерты", "Напитки", "Закуски", "Бургеры", "Хиты", "Все")
             .fold(state) { current, value -> current.selectCategory(value, fromOverflow = true) }
         assertEquals("Все", reordered.categories.first())

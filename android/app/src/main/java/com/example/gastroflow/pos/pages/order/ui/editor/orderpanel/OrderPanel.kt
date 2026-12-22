@@ -35,7 +35,7 @@ import com.example.gastroflow.pos.shared.ui.dropdown.DropdownType
 import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 
 @Composable
-internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier: Modifier) {
+internal fun OrderPanel(order: Order, numbers: List<Int>, onAction: (OrderAction) -> Unit, modifier: Modifier) {
     val colors = Theme.color
     val guests = order.guests.map { it.displayName }
     Column(modifier.fillMaxHeight().background(colors.backgroundPrimary)) {
@@ -44,7 +44,7 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
                 "Заказ № ${order.number}", Modifier.padding(top = 16.dp, bottom = 12.dp),
                 color = colors.fontTertiary, style = Theme.typography.labelLarge.copy(fontSize = 26.sp),
             )
-            OrderSelectors(order, onAction)
+            OrderSelectors(order, numbers, onAction)
             Spacer(Modifier.height(8.dp))
             Row(
                 Modifier.fillMaxWidth(),
@@ -103,9 +103,9 @@ internal fun OrderPanel(order: Order, onAction: (OrderAction) -> Unit, modifier:
 }
 
 @Composable
-private fun OrderSelectors(order: Order, onAction: (OrderAction) -> Unit) {
+private fun OrderSelectors(order: Order, numbers: List<Int>, onAction: (OrderAction) -> Unit) {
     val notifier = LocalNotifier.current
-    val tables = remember { (1..20).map { "Стол $it" } }
+    val tables = numbers.map { "Стол $it" }
     val types = OrderType.entries
     val labels = types.map {
         when (it) {
@@ -127,8 +127,8 @@ private fun OrderSelectors(order: Order, onAction: (OrderAction) -> Unit) {
                 type = DropdownType.Secondary,
                 label = "Стол ${order.tableNumber}",
                 items = tables,
-                selectedIndex = order.tableNumber - 1,
-                onSelect = { onAction(OrderAction.SelectTable(it + 1)) },
+                selectedIndex = numbers.indexOf(order.tableNumber),
+                onSelect = { onAction(OrderAction.SelectTable(numbers[it])) },
                 modifier = Modifier.weight(1f),
             ) { dismiss ->
                 AppButton(

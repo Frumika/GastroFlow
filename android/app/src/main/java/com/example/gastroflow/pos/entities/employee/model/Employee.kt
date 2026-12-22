@@ -5,7 +5,8 @@ data class Employee(
     val name: String,
     val surname: String,
     val role: String,
-    val shiftStartTime: String
+    val shiftStartTime: String,
+    val shiftId: Long = 0,
 ) {
     val fullName: String get() = "$name $surname"
 }

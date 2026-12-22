@@ -9,7 +9,6 @@ import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.entities.order.model.PaymentRequest
 
 const val HITS = "Хиты"
-const val ALL = "Все"
 
 data class OrderUiState(
     val order: Order = Order(emptyList(), 1),
@@ -23,6 +22,8 @@ data class OrderUiState(
     val guestProfiles: List<GuestProfile>? = null,
     val pendingGuestRemoval: Guest? = null,
     val draft: ModifierDraft? = null,
+    val tables: List<Int> = emptyList(),
+    val menuCategories: List<String> = emptyList(),
     val dishes: List<Dish> = emptyList(),
     val search: String = "",
     val category: String = HITS,
@@ -31,24 +32,17 @@ data class OrderUiState(
     val error: String? = null,
 ) {
     val categories: List<String>
-        get() {
-            val initial = listOf(HITS, "Бургеры", "Закуски", "Напитки", "Десерты", ALL)
-            return (promotedCategories + initial + dishes.map { it.category }).distinct()
-        }
+        get() = (promotedCategories.filter { it in menuCategories } + menuCategories).distinct()
 
     fun selectCategory(value: String, fromOverflow: Boolean): OrderUiState = copy(
         category = value,
+        dishes = if (category == value) dishes else emptyList(),
         promotedCategories = if (fromOverflow) listOf(value) + (promotedCategories - value)
             else promotedCategories,
     )
 
     val visibleDishes get() = dishes.filter {
-        val matches = when (category) {
-            ALL -> true
-            HITS -> it.hit
-            else -> it.category == category
-        }
-        matches && it.name.contains(search.trim(), ignoreCase = true)
+        it.name.contains(search.trim(), ignoreCase = true)
     }
 }
 

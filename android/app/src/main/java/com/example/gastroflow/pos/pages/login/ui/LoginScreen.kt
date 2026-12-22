@@ -100,7 +100,7 @@ private fun LoginHeader() {
 private fun PinStatus(state: LoginUiState) {
     val colors = Theme.color
     Text(
-        if (state.invalidPin) "Код введен неправильно" else "Введите личный PIN-код из $PIN_LENGTH цифр",
+        state.error ?: if (state.invalidPin) "Код введен неправильно" else "Введите личный PIN-код из $PIN_LENGTH цифр",
         modifier = Modifier.semantics {
             liveRegion = LiveRegionMode.Polite
             if (!state.invalidPin) stateDescription = "Введено ${state.digitCount} из $PIN_LENGTH"

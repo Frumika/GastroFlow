@@ -6,7 +6,11 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "orders")
+@Entity(tableName = "orders", indices = [Index("employeeId"), Index("shiftId")],
+    foreignKeys = [
+        ForeignKey(EmployeeRow::class, ["id"], ["employeeId"]),
+        ForeignKey(ShiftRow::class, ["id"], ["shiftId"]),
+    ])
 data class OrderRow(
     @PrimaryKey val id: Int,
     val tableNumber: Int,
@@ -20,6 +24,8 @@ data class OrderRow(
     val statusBeforeEdit: String? = null,
     val closedAt: Long? = null,
     @ColumnInfo(defaultValue = "0") val takeaway: Boolean = false,
+    val employeeId: Long? = null,
+    val shiftId: Long? = null,
 )
 
 @Entity(tableName = "guests", indices = [Index("orderId")])

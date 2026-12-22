@@ -69,7 +69,9 @@ abstract class OrderDao {
     @RawQuery
     abstract suspend fun batch(query: SupportSQLiteQuery): List<OrderWithGuests>
 
-    @Query("SELECT DISTINCT employee FROM orders WHERE closedAt IS NOT NULL AND employee != '' ORDER BY employee")
+    @Query("""SELECT trim(name || ' ' || surname) AS employee FROM employees
+        UNION SELECT employee FROM orders WHERE closedAt IS NOT NULL AND employee != ''
+        ORDER BY employee""")
     abstract fun employees(): Flow<List<String>>
 
     @Query("SELECT EXISTS(SELECT 1 FROM guests JOIN order_lines ON guestNumber = number WHERE orderId = :id)")
@@ -96,7 +98,10 @@ abstract class OrderDao {
     @Query("SELECT * FROM orders WHERE id = :id")
     abstract suspend fun findOrder(id: Int): OrderRow?
 
-    @Query("SELECT MAX(id) FROM orders")
+    // Удалённые черновики тоже имеют историю. Не переиспользуем их номера.
+    @Query("""SELECT MAX(id) FROM (
+        SELECT MAX(id) AS id FROM orders UNION ALL SELECT MAX(orderId) FROM action_log
+    )""")
     abstract suspend fun lastNumber(): Int?
 
     @Insert
