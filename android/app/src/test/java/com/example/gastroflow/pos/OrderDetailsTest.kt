@@ -27,12 +27,12 @@ class OrderDetailsTest {
     fun fulfillmentCanAdvanceWithoutEditingTheOrder() {
         for (payment in PaymentStatus.entries) {
             val current = order.copy(paymentStatus = payment)
-            assertEquals(OrderStatus.Cooking, current.nextStatus)
-            assertEquals(OrderStatus.Cooking, current.copy(status = OrderStatus.Placed).nextStatus)
-            assertEquals(OrderStatus.Ready, current.copy(status = OrderStatus.Cooking).nextStatus)
-            val issued = current.copy(status = OrderStatus.Ready).nextStatus
+            assertEquals(OrderStatus.Cooking, current.workflow.next())
+            assertEquals(OrderStatus.Cooking, current.copy(status = OrderStatus.Placed).workflow.next())
+            assertEquals(OrderStatus.Ready, current.copy(status = OrderStatus.Cooking).workflow.next())
+            val issued = current.copy(status = OrderStatus.Ready).workflow.next()
             assertEquals(if (payment == PaymentStatus.Paid) OrderStatus.Closed else OrderStatus.Issued, issued)
-            assertNull(current.copy(status = OrderStatus.Issued).nextStatus)
+            assertNull(current.copy(status = OrderStatus.Issued).workflow.next())
         }
     }
 
@@ -60,9 +60,9 @@ class OrderDetailsTest {
         assertFalse(order.copy(guests = emptyList()).canSendToKitchen)
         val changed = order.copy(status = OrderStatus.Cooking, kitchenChanges = true)
         assertTrue(changed.canSendToKitchen)
-        assertEquals(OrderStatus.Cooking, changed.nextStatus)
+        assertEquals(OrderStatus.Cooking, changed.workflow.next())
         assertFalse(changed.copy(guests = emptyList()).canSendToKitchen)
-        assertEquals(OrderStatus.Ready, changed.copy(kitchenChanges = false).nextStatus)
+        assertEquals(OrderStatus.Ready, changed.copy(kitchenChanges = false).workflow.next())
     }
 
     @Test

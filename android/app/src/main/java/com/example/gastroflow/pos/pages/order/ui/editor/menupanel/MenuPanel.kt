@@ -11,16 +11,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.drawable.toBitmap
 import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.entities.menu.model.Dish
 import com.example.gastroflow.pos.pages.order.model.OrderAction
@@ -132,17 +128,9 @@ private fun DishCard(dish: Dish, onAdd: () -> Unit, onEdit: () -> Unit) {
                     .clickable(onClick = onEdit),
                 contentAlignment = Alignment.Center,
             ) {
-                MenuIcon(android.R.drawable.ic_menu_edit)
+                Icon(painterResource(R.drawable.ic_pencil_line), contentDescription = null,
+                    modifier = Modifier.size(24.dp), tint = colors.iconPrimary)
             }
         }
     }
-}
-
-@Composable
-private fun MenuIcon(resource: Int) {
-    val resources = LocalResources.current
-    val image = remember(resources, LocalConfiguration.current, resource) {
-        resources.getDrawable(resource, null).toBitmap().asImageBitmap()
-    }
-    Icon(image, contentDescription = null, modifier = Modifier.size(24.dp), tint = Theme.color.iconPrimary)
 }

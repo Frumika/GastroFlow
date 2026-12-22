@@ -66,11 +66,7 @@ fun Order.settle(request: PaymentRequest): Settlement? {
     }
     val complete = base == outstanding
     val combined = if (payment == null || payment == request.method) request.method else Payment.Mixed
-    val next = when {
-        complete && status == OrderStatus.Issued -> OrderStatus.Closed
-        complete && status == OrderStatus.Open -> OrderStatus.Placed
-        else -> status
-    }
+    val next = workflow.afterPayment(complete)
     return Settlement(Receipt(request.guest, cash, due - cash, request.discount),
         (partialPaid ?: 0L) + due, combined, complete, next)
 }

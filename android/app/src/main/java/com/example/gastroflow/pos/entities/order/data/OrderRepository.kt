@@ -25,7 +25,7 @@ import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.entities.order.model.OrderWindow
 import com.example.gastroflow.pos.entities.order.model.Payment
 import com.example.gastroflow.pos.entities.order.model.PaymentStatus
-import com.example.gastroflow.pos.entities.order.model.nextStatus
+import com.example.gastroflow.pos.entities.order.model.OrderWorkflow
 import java.util.UUID
 import kotlinx.coroutines.flow.*
 
@@ -35,6 +35,10 @@ internal fun OrderRow.withoutPaidKitchenDraft(): OrderRow =
     if (paymentStatus == PaymentStatus.Paid.name && (kitchenBaseline != null || statusBeforeEdit != null))
         copy(kitchenBaseline = null, statusBeforeEdit = null)
     else this
+
+private fun OrderRow.workflow() = OrderWorkflow(
+    OrderStatus.valueOf(status), PaymentStatus.valueOf(paymentStatus), kitchenBaseline != null,
+)
 
 class OrderRepository(private val database: PosDatabase) {
     private val dao = database.order()
@@ -99,19 +103,16 @@ class OrderRepository(private val database: PosDatabase) {
 
     suspend fun finish(id: Int, cancel: Boolean) = database.withTransaction {
         val row = dao.findOrder(id) ?: return@withTransaction
-        if (row.closedAt != null || row.paymentStatus == PaymentStatus.Paid.name) return@withTransaction
-        if (cancel && row.paymentStatus == PaymentStatus.Partial.name) return@withTransaction
-        if (!cancel && row.kitchenBaseline == null &&
-            row.status != OrderStatus.Open.name && row.status != OrderStatus.Placed.name) {
-            return@withTransaction
-        }
+        val workflow = row.workflow()
+        if (row.closedAt != null || !workflow.canEdit) return@withTransaction
+        val next = (if (cancel) workflow.toCancelled() else workflow.toCooking()) ?: return@withTransaction
         if (!dao.hasItems(id)) {
             if (cancel) discardEmpty(id)
             return@withTransaction
         }
         dao.updateOrder(row.copy(
             kitchenBaseline = null, statusBeforeEdit = null,
-            status = if (cancel) OrderStatus.Cancelled.name else OrderStatus.Cooking.name,
+            status = next.name,
             closedAt = if (cancel) System.currentTimeMillis() else null,
         ))
     }
@@ -146,7 +147,7 @@ class OrderRepository(private val database: PosDatabase) {
         val row = dao.findOrder(order.number)?.withoutPaidKitchenDraft() ?: return@withTransaction
         if (row.status != order.status.name || row.paymentStatus != order.paymentStatus.name) return@withTransaction
         if (order.kitchenChanges != (row.kitchenBaseline != null) || !dao.hasItems(order.number)) return@withTransaction
-        val next = order.nextStatus ?: return@withTransaction
+        val next = order.workflow.next() ?: return@withTransaction
         dao.updateOrder(row.copy(
             status = next.name, kitchenBaseline = null, statusBeforeEdit = null,
             closedAt = if (next.historical) System.currentTimeMillis() else null,
@@ -167,10 +168,9 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
     // Проверяем сохранённое состояние в той же транзакции, что и изменение.
     private suspend fun <T> edit(affectsKitchen: Boolean = true, block: suspend () -> T): T? = database.withTransaction {
         val row = dao.findOrder(orderId) ?: return@withTransaction null
-        if (row.closedAt != null || row.paymentStatus == PaymentStatus.Paid.name) return@withTransaction null
-        val track = affectsKitchen && row.status in listOf(
-            OrderStatus.Cooking.name, OrderStatus.Ready.name, OrderStatus.Issued.name,
-        )
+        val workflow = row.workflow()
+        if (row.closedAt != null || !workflow.canEdit) return@withTransaction null
+        val track = affectsKitchen && workflow.tracksKitchenChanges
         val baseline = if (track) row.kitchenBaseline ?: kitchenSnapshot(row) else null
         val result = block()
         var updated = requireNotNull(dao.findOrder(orderId))
@@ -178,7 +178,7 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
             val changed = kitchenSnapshot(updated) != baseline
             val original = row.statusBeforeEdit ?: row.status
             updated = updated.copy(
-                status = if (changed) OrderStatus.Cooking.name else original,
+                status = workflow.afterKitchenEdit(OrderStatus.valueOf(original), changed).name,
                 kitchenBaseline = baseline.takeIf { changed },
                 statusBeforeEdit = original.takeIf { changed },
             )
@@ -195,15 +195,11 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
             val total = totals.values.sum() - current.payments.sumOf { it.discount }
             if (total < row.partialPaid) throw BelowPaidAmount()
             if (total == row.partialPaid) {
-                val issued = updated.status == OrderStatus.Issued.name
+                val next = updated.workflow().afterPayment(complete = true)
                 updated = updated.copy(
                     paymentStatus = PaymentStatus.Paid.name, partialPaid = null,
-                    status = when (updated.status) {
-                        OrderStatus.Issued.name -> OrderStatus.Closed.name
-                        OrderStatus.Open.name -> OrderStatus.Placed.name
-                        else -> updated.status
-                    },
-                    closedAt = if (issued) System.currentTimeMillis() else null,
+                    status = next.name,
+                    closedAt = if (next.historical) System.currentTimeMillis() else null,
                 ).withoutPaidKitchenDraft()
             }
         }

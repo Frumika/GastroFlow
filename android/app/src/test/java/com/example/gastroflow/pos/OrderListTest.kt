@@ -71,9 +71,9 @@ class OrderListTest {
         val ready = order.copy(status = OrderStatus.Ready)
         val paid = ready.copy(payment = Payment.Mixed, paymentStatus = PaymentStatus.Paid)
         val partial = ready.copy(payment = Payment.Card, paymentStatus = PaymentStatus.Partial)
-        assertEquals(OrderStatus.Issued, partial.nextStatus)
-        assertEquals(OrderStatus.Issued, ready.nextStatus)
-        assertEquals(OrderStatus.Closed, paid.nextStatus)
-        assertEquals(OrderStatus.Cooking, order.nextStatus)
+        assertEquals(OrderStatus.Issued, partial.workflow.next())
+        assertEquals(OrderStatus.Issued, ready.workflow.next())
+        assertEquals(OrderStatus.Closed, paid.workflow.next())
+        assertEquals(OrderStatus.Cooking, order.workflow.next())
     }
 }

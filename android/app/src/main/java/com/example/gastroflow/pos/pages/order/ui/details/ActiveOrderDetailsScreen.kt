@@ -11,8 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.entities.order.model.Order
-import com.example.gastroflow.pos.entities.order.model.OrderStatus
-import com.example.gastroflow.pos.entities.order.model.nextStatus
+import com.example.gastroflow.pos.pages.order.ui.OrderStepButton
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.entities.order.ui.label
 import com.example.gastroflow.pos.entities.order.ui.paymentColor
@@ -41,15 +40,10 @@ internal fun ActiveOrderDetailsScreen(order: Order, onAction: (OrderAction) -> U
 
 @Composable
 private fun FulfillmentButton(order: Order, onAction: (OrderAction) -> Unit, modifier: Modifier) {
-    val label = when (order.status) {
-        OrderStatus.Open, OrderStatus.Placed -> "На кухню"
-        OrderStatus.Cooking -> if (order.kitchenChanges) "На кухню" else "Готов"
-        OrderStatus.Ready -> "Выдать"
-        OrderStatus.Issued -> "Выдан"
-        else -> return
-    }
-    AppButton(label, { onAction(OrderAction.Advance(order)) },
-        modifier.heightIn(min = 56.dp), enabled = order.nextStatus != null,
+    val step = order.workflow.fulfillment
+    val button = modifier.heightIn(min = 56.dp)
+    if (step != null) OrderStepButton(order, step, onAction, button)
+    else AppButton(order.status.label, {}, button, enabled = false,
         type = ButtonType.Secondary, size = ComponentSize.Small)
 }
 

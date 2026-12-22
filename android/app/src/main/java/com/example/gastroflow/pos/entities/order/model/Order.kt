@@ -57,10 +57,10 @@ data class Order(
     val kitchenChanges: Boolean = false,
     val receipts: List<Receipt> = emptyList(),
 ) {
-    val canEdit get() = !status.historical && paymentStatus != PaymentStatus.Paid
-    val canCancel get() = canEdit && paymentStatus == PaymentStatus.Unpaid
-    val canSendToKitchen get() = !status.historical && count > 0 &&
-        (status == OrderStatus.Open || status == OrderStatus.Placed || kitchenChanges)
+    val workflow = OrderWorkflow(status, paymentStatus, kitchenChanges)
+    val canEdit get() = workflow.canEdit
+    val canCancel get() = workflow.canCancel
+    val canSendToKitchen get() = count > 0 && workflow.toCooking() != null
     val discount get() = receipts.sumOf { it.discount }
     val netTotal get() = total - discount
     val balance: Long? get() = when {
@@ -74,11 +74,3 @@ data class Order(
     val count get() = guests.sumOf { it.count }
     val total get() = guests.sumOf { it.total }
 }
-
-val Order.nextStatus: OrderStatus?
-    get() = when (status) {
-        OrderStatus.Open, OrderStatus.Placed -> OrderStatus.Cooking
-        OrderStatus.Cooking -> if (kitchenChanges) OrderStatus.Cooking else OrderStatus.Ready
-        OrderStatus.Ready -> if (paymentStatus == PaymentStatus.Paid) OrderStatus.Closed else OrderStatus.Issued
-        else -> null
-    }

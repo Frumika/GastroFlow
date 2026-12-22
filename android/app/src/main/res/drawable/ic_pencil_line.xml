@@ -1,0 +1,7 @@
+<!-- MingCute Design, pencil-line (Apache-2.0), converted to VectorDrawable -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FF000000"
+        android:pathData="M 16.035 3.015 a 3 3 0 0 1 4.099 -.135 l .144 .135 l .707 .707 a 3 3 0 0 1 .135 4.098 l -.135 .144 L 9.773 19.177 a 1.5 1.5 0 0 1 -.562 .354 l -.162 .047 l -4.454 1.028 a 1 1 0 0 1 -1.22 -1.088 l .02 -.113 l 1.027 -4.455 a 1.5 1.5 0 0 1 .29 -.598 l .111 -.125 z m -.707 3.535 l -8.99 8.99 l -.636 2.758 l 2.758 -.637 l 8.99 -8.99 l -2.122 -2.12 Z m 3.536 -2.121 a 1 1 0 0 0 -1.32 -.083 l -.094 .083 l -.708 .707 l 2.122 2.121 l .707 -.707 a 1 1 0 0 0 .083 -1.32 l -.083 -.094 z" />
+</vector>
