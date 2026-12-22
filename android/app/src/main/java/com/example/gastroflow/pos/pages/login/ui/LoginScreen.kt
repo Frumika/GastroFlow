@@ -22,7 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.pages.login.model.LoginUiState
 import com.example.gastroflow.pos.pages.login.model.PIN_LENGTH
 import com.example.gastroflow.pos.shared.theme.Theme
-import com.example.gastroflow.pos.shared.ui.numpadbutton.NumButton
+import com.example.gastroflow.pos.shared.ui.ComponentSize
+import com.example.gastroflow.pos.shared.ui.numpadbutton.NumpadButton
 import com.example.gastroflow.pos.shared.ui.numpadbutton.NumpadButtonType
 import com.example.gastroflow.pos.widgets.header.ui.AppHeaderStyle
 import com.example.gastroflow.pos.widgets.header.ui.logo.LogoStyle
@@ -53,8 +54,7 @@ internal fun LoginScreen(
                     .verticalScroll(rememberScrollState())
                     .background(Theme.color.backgroundPrimary, LoginStyle.cardShape)
                     .padding(
-                        horizontal = if (maxWidth < 480.dp) 16.dp else 48.dp,
-                        vertical = 36.dp
+                        horizontal = if (maxWidth < 480.dp) 16.dp else 48.dp, vertical = 36.dp
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -133,40 +133,40 @@ private fun Keypad(height: Dp, onDigit: (Int) -> Unit, onReset: () -> Unit, onEr
             Row(horizontalArrangement = spacing) {
                 repeat(3) { column ->
                     val digit = row * 3 + column + 1
-                    NumButton(
+                    NumpadButton(
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(height),
                         text = digit.toString(),
                         type = NumpadButtonType.Digit,
-                        onClick = { onDigit(digit) }
-                    )
+                        size = ComponentSize.Large,
+                        onClick = { onDigit(digit) })
                 }
             }
         }
         Row(horizontalArrangement = spacing) {
-            NumButton(
+            NumpadButton(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(height),
                 text = "Сбросить",
-                type = NumpadButtonType.Secondary,
+                type = NumpadButtonType.TextPrimary,
                 onClick = onReset
             )
-            NumButton(
+            NumpadButton(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(height),
                 text = "0",
                 type = NumpadButtonType.Digit,
-                onClick = { onDigit(0) }
-            )
-            NumButton(
+                size = ComponentSize.Large,
+                onClick = { onDigit(0) })
+            NumpadButton(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(height),
                 text = "Стереть",
-                type = NumpadButtonType.Primary,
+                type = NumpadButtonType.TextSecondary,
                 onClick = onErase
             )
         }

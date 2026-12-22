@@ -17,9 +17,16 @@ import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.*
+import com.example.gastroflow.pos.shared.ui.numpadbutton.NumpadButton
+import com.example.gastroflow.pos.shared.ui.numpadbutton.NumpadButtonType
 
 @Composable
-internal fun TenderPanel(due: Long, busy: Boolean, modifier: Modifier, onSubmit: (Payment, Long) -> Unit) {
+internal fun TenderPanel(
+    due: Long,
+    busy: Boolean,
+    modifier: Modifier,
+    onSubmit: (Payment, Long) -> Unit
+) {
     val c = Theme.color
     var selected by rememberSaveable { mutableStateOf(TenderField.Cash) }
     var edited by rememberSaveable { mutableStateOf(TenderField.Cash) }
@@ -31,17 +38,26 @@ internal fun TenderPanel(due: Long, busy: Boolean, modifier: Modifier, onSubmit:
             val cash = field == TenderField.Cash
             val amount = if (cash) tender.cash else tender.card
             val value = if (edited == field && ',' in input) "$input ₽" else amount.money()
-            TenderRow(if (cash) "Наличка" else "Карта", value, selected == field,
-                error = !cash && tender.cardExceedsDue, enabled = !busy) { selected = field }
+            TenderRow(
+                if (cash) "Наличка" else "Карта", value, selected == field,
+                error = !cash && tender.cardExceedsDue, enabled = !busy
+            ) { selected = field }
         }
         Keypad(due, selected, if (edited == selected) input else "", Modifier.weight(1f)) {
             edited = selected
             input = it
         }
-        Box(Modifier.fillMaxWidth().heightIn(min = 34.dp), contentAlignment = Alignment.CenterStart) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 34.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
             if (tender.cardExceedsDue) {
-                Text("Сумма по карте не должна превышать сумму к оплате",
-                    color = c.fontAccent, style = Theme.typography.labelSmall)
+                Text(
+                    "Сумма по карте не должна превышать сумму к оплате",
+                    color = c.fontAccent, style = Theme.typography.labelSmall
+                )
             } else AmountRow("Сдача", tender.change.money(), large = true, color = c.fontPositive)
         }
         val action = when (method) {
@@ -57,7 +73,12 @@ internal fun TenderPanel(due: Long, busy: Boolean, modifier: Modifier, onSubmit:
 
 @Composable
 private fun TenderRow(
-    label: String, value: String, selected: Boolean, error: Boolean, enabled: Boolean, onSelect: () -> Unit,
+    label: String,
+    value: String,
+    selected: Boolean,
+    error: Boolean,
+    enabled: Boolean,
+    onSelect: () -> Unit,
 ) {
     val c = Theme.color
     val shape = RoundedCornerShape(12.dp)
@@ -66,24 +87,58 @@ private fun TenderRow(
         selected -> c.graphicPrimary
         else -> c.graphicDisabled
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp)
-        .border(if (selected || error) 2.dp else 1.dp, border, shape)
-        .selectable(selected, interactionSource = null, indication = null, enabled = enabled, onClick = onSelect)
-        .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), color = c.fontDisabled, style = Theme.typography.labelSmall)
-        Text(value, color = if (error) c.fontAccent else c.fontTertiary,
-            style = Theme.typography.labelLarge.copy(fontSize = 24.sp))
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 58.dp)
+            .border(if (selected || error) 2.dp else 1.dp, border, shape)
+            .selectable(
+                selected,
+                interactionSource = null,
+                indication = null,
+                enabled = enabled,
+                onClick = onSelect
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            label,
+            Modifier.weight(1f),
+            color = c.fontDisabled,
+            style = Theme.typography.labelSmall
+        )
+        Text(
+            value, color = if (error) c.fontAccent else c.fontTertiary,
+            style = Theme.typography.labelLarge.copy(fontSize = 24.sp)
+        )
     }
 }
 
 @Composable
-private fun Keypad(due: Long, field: TenderField, input: String, modifier: Modifier, update: (String) -> Unit) {
+private fun Keypad(
+    due: Long,
+    field: TenderField,
+    input: String,
+    modifier: Modifier,
+    update: (String) -> Unit
+) {
+
     val presets = remember(due, field) {
-        if (field == TenderField.Card) listOf("Всё картой" to due) + listOf(25, 50, 75).map { "$it %" to (due * it / 100) }
+        if (field == TenderField.Card) listOf("Всё картой" to due) + listOf(
+            25,
+            50,
+            75
+        ).map { "$it %" to (due * it / 100) }
         else listOf("Без сдачи" to due) + quickAmounts(due).map { it.money() to it }
     }
-    val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"),
-        listOf("Сбросить", "0", ",", "Стереть"))
+
+    val rows = listOf(
+        listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"),
+        listOf("Сбросить", "0", ",", "Стереть")
+    )
+
+
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, keys ->
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -94,21 +149,42 @@ private fun Keypad(due: Long, field: TenderField, input: String, modifier: Modif
                             "0" -> .54f
                             else -> 1f
                         }
-                        AppButton(key, {
-                            val next = when (key) {
-                                "Сбросить" -> ""
-                                "Стереть" -> input.dropLast(1)
-                                "," -> input.ifEmpty { "0" } + ","
-                                else -> (if (input == "0") "" else input) + key
-                            }
-                            if (next.isEmpty() || next.asMinorUnits() != null) update(next)
-                        }, Modifier.weight(weight).fillMaxHeight(), type = ButtonType.Neutral, size = ComponentSize.Small)
+                        val type = if (key.toIntOrNull() !== null || key == ",") {
+                            NumpadButtonType.Digit
+                        } else {
+                            NumpadButtonType.TextPrimary
+                        }
+
+                        NumpadButton(
+                            text = key,
+                            onClick = {
+                                val next = when (key) {
+                                    "Сбросить" -> ""
+                                    "Стереть" -> input.dropLast(1)
+                                    "," -> input.ifEmpty { "0" } + ","
+                                    else -> (if (input == "0") "" else input) + key
+                                }
+                                if (next.isEmpty() || next.asMinorUnits() != null) update(next)
+                            },
+                            modifier = Modifier
+                                .weight(weight)
+                                .fillMaxHeight(),
+                            type = type,
+                            size = ComponentSize.Small
+                        )
                     }
                 }
                 val (label, value) = presets[index]
-                AppButton(label, { update(value.asInput()) }, Modifier.weight(1.38f).fillMaxHeight(),
-                    type = ButtonType.Secondary, size = ComponentSize.Small,
-                    enabled = value > 0)
+                NumpadButton(
+                    text = label,
+                    onClick = { update(value.asInput()) },
+                    modifier = Modifier
+                        .weight(1.38f)
+                        .fillMaxHeight(),
+                    type = NumpadButtonType.TextTertiary,
+                    size = ComponentSize.Small,
+                    enabled = value > 0
+                )
             }
         }
     }
