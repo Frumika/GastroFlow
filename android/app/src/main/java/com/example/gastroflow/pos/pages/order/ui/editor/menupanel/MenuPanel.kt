@@ -129,7 +129,7 @@ private fun DishCard(dish: Dish, onAdd: () -> Unit, onEdit: () -> Unit) {
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(painterResource(R.drawable.ic_pencil_line), contentDescription = null,
-                    modifier = Modifier.size(24.dp), tint = colors.iconPrimary)
+                    modifier = Modifier.size(32.dp), tint = colors.iconPrimary)
             }
         }
     }

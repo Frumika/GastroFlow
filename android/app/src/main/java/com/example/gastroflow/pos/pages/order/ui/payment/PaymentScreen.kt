@@ -31,7 +31,8 @@ internal fun PaymentScreen(
     val back = { if (!busy) onAction(OrderAction.ClosePayment) }
     BackHandler(onBack = back)
     val bills = remember(order) { order.guestBills() }
-    var byGuest by rememberSaveable(order.number) { mutableStateOf(startByGuest) }
+    var guestMode by rememberSaveable(order.number) { mutableStateOf(startByGuest) }
+    val byGuest = order.guests.size > 1 && guestMode
     var selected by rememberSaveable(order.number) { mutableStateOf<Long?>(null) }
     val bill = if (byGuest) bills.find { it.guest.number == selected && it.due > 0 }
         ?: bills.firstOrNull { it.due > 0 } else null
@@ -69,8 +70,8 @@ internal fun PaymentScreen(
                 val panel = Modifier.fillMaxHeight().background(colors.backgroundPrimary, RoundedCornerShape(18.dp))
                     .padding(20.dp)
                 BillPanel(order, bills, byGuest, bill?.guest, base, discount, panel.weight(.42f),
-                    onMode = { byGuest = it }, onGuest = { selected = it }, onDiscount = { editDiscount = true })
-                key(order.number, guest, base) {
+                    onMode = { guestMode = it }, onGuest = { selected = it }, onDiscount = { editDiscount = true })
+                key(order.number, guest, base, discount) {
                     TenderPanel(base - discount, busy, panel.weight(.58f)) { method, received ->
                         onAction(OrderAction.AcceptPayment(order, PaymentRequest(guest, discount, method, received)))
                     }

@@ -12,82 +12,60 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.entities.order.model.*
 import com.example.gastroflow.pos.pages.order.model.*
-import com.example.gastroflow.pos.pages.order.ui.Segments
+import androidx.compose.foundation.selection.selectable
 import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.*
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 
 @Composable
 internal fun TenderPanel(due: Long, busy: Boolean, modifier: Modifier, onSubmit: (Payment, Long) -> Unit) {
     val c = Theme.color
-    val methods = listOf(Payment.Cash, Payment.Card, Payment.Mixed)
-    var method by rememberSaveable { mutableStateOf(Payment.Cash) }
-    var input by rememberSaveable(method, due) { mutableStateOf("") }
-    var confirm by remember(method, due) { mutableStateOf(false) }
-    val received = input.asMinorUnits() ?: 0L
-    val mixed = method == Payment.Mixed
-    val valid = when (method) {
-        Payment.Cash -> received >= due
-        Payment.Card -> true
-        Payment.Mixed -> received in 1 until due
-    }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Segments(listOf("Наличные", "Карта", "Смешанная"), methods.indexOf(method), methods = true) {
-            method = methods[it]
+    var selected by rememberSaveable { mutableStateOf(TenderField.Cash) }
+    var edited by rememberSaveable { mutableStateOf(TenderField.Cash) }
+    var input by rememberSaveable { mutableStateOf("") }
+    var confirm by remember { mutableStateOf(false) }
+    val tender = calculateTender(due, edited, input)
+    val method = tender.method
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (field in TenderField.entries) {
+            val cash = field == TenderField.Cash
+            val amount = if (cash) tender.cash else tender.card
+            val value = if (edited == field && ',' in input) "$input ₽" else amount.money()
+            TenderRow(if (cash) "Наличка" else "Карта", value, selected == field,
+                error = !cash && tender.cardExceedsDue, enabled = !busy) { selected = field }
         }
-        if (method == Payment.Card) {
-            Column(Modifier.weight(1f).fillMaxWidth().background(c.graphicQuadruple, RoundedCornerShape(16.dp))
-                .padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically)) {
-                Text("К оплате картой", color = c.fontDisabled, style = Theme.typography.labelLarge)
-                Text(due.money(), color = c.fontTertiary, style = Theme.typography.labelLarge.copy(fontSize = 46.sp))
-                Rule()
-                Text("После отправки суммы на терминал\nпопросите гостя приложить карту.",
-                    textAlign = TextAlign.Center, color = c.fontTertiary, style = Theme.typography.labelMedium)
-            }
-        } else {
-            Box(Modifier.border(2.dp, c.graphicPrimary, RoundedCornerShape(12.dp)).padding(16.dp)) {
-                val shown = if (',' in input) "$input ₽" else received.money()
-                AmountRow(if (mixed) "Наличными из ${due.money()}" else "Получено от гостя", shown, large = true)
-            }
-            Keypad(due, mixed, input, Modifier.weight(1f)) { input = it }
-            val excess = received > due && mixed
-            AmountRow(when {
-                excess -> "Сверх суммы заказа"
-                mixed -> "На карту"
-                received < due && received > 0 -> "Не хватает"
-                else -> "Сдача"
-            }, (if (mixed || received > 0) kotlin.math.abs(due - received) else 0L).money(), true,
-                when {
-                    excess -> c.fontAccent
-                    mixed -> c.fontSecondary
-                    received in 1 until due -> c.fontWarning
-                    else -> c.fontPositive
-                })
+        Keypad(due, selected, if (edited == selected) input else "", Modifier.weight(1f)) {
+            edited = selected
+            input = it
+        }
+        Box(Modifier.fillMaxWidth().heightIn(min = 34.dp), contentAlignment = Alignment.CenterStart) {
+            if (tender.cardExceedsDue) {
+                Text("Сумма по карте не должна превышать сумму к оплате",
+                    color = c.fontAccent, style = Theme.typography.labelSmall)
+            } else AmountRow("Сдача", tender.change.money(), large = true, color = c.fontPositive)
         }
         val action = when (method) {
             Payment.Cash -> "Принять наличные"
             Payment.Card -> "Отправить на терминал"
-            Payment.Mixed -> "Принять оплату"
+            Payment.Mixed, null -> "Принять оплату"
         }
         AppButton("$action · ${due.money()}", {
-            if (method == Payment.Cash) onSubmit(method, received) else confirm = true
-        }, Modifier.fillMaxWidth(), enabled = !busy && due > 0 && valid)
+            if (method == Payment.Cash) onSubmit(method, tender.cash) else confirm = true
+        }, Modifier.fillMaxWidth(), enabled = !busy && method != null)
     }
-    if (confirm) Dialog(onDismissRequest = { confirm = false }) {
+    if (confirm && method != null) Dialog(onDismissRequest = { confirm = false }) {
         Column(Modifier.background(c.backgroundPrimary, RoundedCornerShape(18.dp)).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("Демо-оплата", style = Theme.typography.labelLarge, color = c.fontTertiary)
-            if (mixed) AmountRow("Наличные", received.money())
-            AmountRow("Карта", (due - received).money())
+            if (tender.cash > 0) AmountRow("Наличные", tender.cash.money())
+            AmountRow("Карта", tender.card.money())
             Text("Терминал не подключён. Платёж сохранится только на этой кассе без списания с карты.",
                 style = Theme.typography.labelSmall, color = c.fontDisabled)
             AppButton("Подтвердить оплату", {
                 confirm = false
-                onSubmit(method, received)
+                onSubmit(method, tender.cash)
             }, Modifier.fillMaxWidth(), enabled = !busy, size = ComponentSize.Small)
             AppButton("Отмена", { confirm = false }, Modifier.fillMaxWidth(),
                 type = ButtonType.Neutral, size = ComponentSize.Small)
@@ -96,9 +74,30 @@ internal fun TenderPanel(due: Long, busy: Boolean, modifier: Modifier, onSubmit:
 }
 
 @Composable
-private fun Keypad(due: Long, mixed: Boolean, input: String, modifier: Modifier, update: (String) -> Unit) {
-    val presets = remember(due, mixed) {
-        if (mixed) listOf(25, 50, 75, 90).map { "$it %" to (due * it / 100) }
+private fun TenderRow(
+    label: String, value: String, selected: Boolean, error: Boolean, enabled: Boolean, onSelect: () -> Unit,
+) {
+    val c = Theme.color
+    val shape = RoundedCornerShape(12.dp)
+    val border = when {
+        error -> c.fontAccent
+        selected -> c.graphicPrimary
+        else -> c.graphicDisabled
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp)
+        .border(if (selected || error) 2.dp else 1.dp, border, shape)
+        .selectable(selected, interactionSource = null, indication = null, enabled = enabled, onClick = onSelect)
+        .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = c.fontDisabled, style = Theme.typography.labelSmall)
+        Text(value, color = if (error) c.fontAccent else c.fontTertiary,
+            style = Theme.typography.labelLarge.copy(fontSize = 24.sp))
+    }
+}
+
+@Composable
+private fun Keypad(due: Long, field: TenderField, input: String, modifier: Modifier, update: (String) -> Unit) {
+    val presets = remember(due, field) {
+        if (field == TenderField.Card) listOf("Всё картой" to due) + listOf(25, 50, 75).map { "$it %" to (due * it / 100) }
         else listOf("Без сдачи" to due) + quickAmounts(due).map { it.money() to it }
     }
     val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"),
@@ -127,7 +126,7 @@ private fun Keypad(due: Long, mixed: Boolean, input: String, modifier: Modifier,
                 val (label, value) = presets[index]
                 AppButton(label, { update(value.asInput()) }, Modifier.weight(1.38f).fillMaxHeight(),
                     type = ButtonType.Secondary, size = ComponentSize.Small,
-                    enabled = !mixed || value in 1 until due)
+                    enabled = value > 0)
             }
         }
     }

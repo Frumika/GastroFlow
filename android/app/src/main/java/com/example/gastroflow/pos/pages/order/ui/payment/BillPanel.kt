@@ -45,7 +45,7 @@ internal fun BillPanel(
 ) {
     val c = Theme.color
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Segments(listOf("Весь счёт", "По гостям"), if (byGuest) 1 else 0) { onMode(it == 1) }
+        if (order.guests.size > 1) Segments(listOf("Весь счёт", "По гостям"), if (byGuest) 1 else 0) { onMode(it == 1) }
         if (byGuest) Text("Выберите гостя для оплаты", style = Theme.typography.labelMedium, color = c.fontTertiary)
         val scroll = rememberLazyListState()
         LaunchedEffect(byGuest, order.receipts.size) {

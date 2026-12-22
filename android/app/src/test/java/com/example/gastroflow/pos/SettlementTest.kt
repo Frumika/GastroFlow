@@ -74,4 +74,38 @@ class SettlementTest {
         assertNull(order.copy(paymentStatus = PaymentStatus.Paid).settle(request))
         assertNull(order.copy(status = OrderStatus.Cancelled).settle(request))
     }
+
+    @Test fun eitherFieldCanSetTheSameMixedPayment() {
+        val due = 120_600L
+        val cash = calculateTender(due, TenderField.Cash, "500,10")
+        val card = calculateTender(due, TenderField.Card, "705,90")
+        assertEquals(cash, card)
+        assertEquals(Payment.Mixed, card.method)
+        assertEquals(50_010L, card.cash)
+        assertEquals(70_590L, card.card)
+        val payment = PaymentRequest(null, 13_400, requireNotNull(card.method), card.cash)
+        val result = requireNotNull(order.settle(payment))
+        assertEquals(card.card, result.receipt.card)
+        assertEquals(Payment.Mixed, result.method)
+    }
+
+    @Test fun onlyCashCanExceedDue() {
+        val cash = calculateTender(order.total, TenderField.Cash, "2000")
+        assertEquals(66_000L, cash.change)
+        assertEquals(0L, cash.card)
+        assertEquals(Payment.Cash, cash.method)
+        val card = calculateTender(order.total, TenderField.Card, "1340,01")
+        assertEquals(0L, card.cash)
+        assertEquals(0L, card.change)
+        assertTrue(card.cardExceedsDue)
+        assertNull(card.method)
+    }
+
+    @Test fun singleMethodAndEmptyInput() {
+        assertNull(calculateTender(order.total, TenderField.Cash, "").method)
+        assertEquals(Payment.Cash, calculateTender(order.total, TenderField.Cash, "1340").method)
+        assertEquals(Payment.Card, calculateTender(order.total, TenderField.Card, "1340").method)
+        assertEquals(Payment.Card, calculateTender(order.total, TenderField.Cash, "0").method)
+        assertEquals(Payment.Cash, calculateTender(order.total, TenderField.Card, "0").method)
+    }
 }
