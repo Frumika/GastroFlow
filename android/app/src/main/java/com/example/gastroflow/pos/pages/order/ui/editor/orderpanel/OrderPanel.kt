@@ -220,11 +220,11 @@ private fun Footer(order: Order, onAction: (OrderAction) -> Unit) {
                 style = Theme.typography.labelLarge.copy(fontSize = 30.sp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppButton("На кухню", { onAction(OrderAction.SendToKitchen) },
-                Modifier.weight(0.44f).heightIn(min = 64.dp), enabled = order.canSendToKitchen,
+            AppButton("Оформить без оплаты", { onAction(OrderAction.PlaceWithoutPayment) },
+                Modifier.weight(0.52f).heightIn(min = 64.dp), enabled = order.canPlaceWithoutPayment,
                 size = ComponentSize.Small, type = ButtonType.Secondary)
             AppButton("Оплатить", { onAction(OrderAction.OpenPayment(order.number)) },
-                Modifier.weight(0.56f), enabled = order.count > 0, size = ComponentSize.Large)
+                Modifier.weight(0.48f).heightIn(min = 64.dp), enabled = order.count > 0, size = ComponentSize.Medium)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             AppButton("Отменить", { onAction(OrderAction.CancelOrder) },

@@ -57,7 +57,7 @@ sealed interface OrderAction {
     data class AcceptPayment(val order: Order, val request: PaymentRequest) : OrderAction
     data object ClearPaymentNotice : OrderAction
     data object ClosePayment : OrderAction
-    data object SendToKitchen : OrderAction
+    data object PlaceWithoutPayment : OrderAction
     data object CancelOrder : OrderAction
     data class Create(val employee: String) : OrderAction
     data class ShowDetails(val number: Int) : OrderAction

@@ -101,11 +101,11 @@ class OrderViewModel(
             is OrderAction.Resume -> if (action.order.canEdit) {
                 state.update { it.copy(editing = action.order.number, details = null, loading = true) }
             }
-            OrderAction.CancelOrder, OrderAction.SendToKitchen -> {
+            OrderAction.CancelOrder, OrderAction.PlaceWithoutPayment -> {
                 val id = state.value.editing ?: state.value.details ?: return
                 if (state.value.editing != null) state.update { it.copy(loading = true) }
                 write {
-                    orders.finish(id, cancel = action == OrderAction.CancelOrder)
+                    if (action == OrderAction.CancelOrder) orders.cancel(id) else orders.placeWithoutPayment(id)
                     if (state.value.editing == id) resetSessionUi()
                     else state.update { if (it.details == id) it.copy(details = null) else it }
                 }

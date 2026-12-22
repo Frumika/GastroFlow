@@ -105,11 +105,15 @@ class OrderRepository(private val database: PosDatabase) {
         result
     }
 
-    suspend fun finish(id: Int, cancel: Boolean) = database.withTransaction {
+    suspend fun placeWithoutPayment(id: Int) = finish(id, cancel = false)
+
+    suspend fun cancel(id: Int) = finish(id, cancel = true)
+
+    private suspend fun finish(id: Int, cancel: Boolean) = database.withTransaction {
         val row = dao.findOrder(id) ?: return@withTransaction
         val workflow = row.workflow()
         if (row.closedAt != null || !workflow.canEdit) return@withTransaction
-        val next = (if (cancel) workflow.toCancelled() else workflow.toCooking()) ?: return@withTransaction
+        val next = (if (cancel) workflow.toCancelled() else workflow.toPlaced()) ?: return@withTransaction
         if (!dao.hasItems(id)) {
             if (cancel) discardEmpty(id)
             return@withTransaction

@@ -65,6 +65,7 @@ data class Order(
     val workflow = OrderWorkflow(status, paymentStatus, kitchenChanges)
     val canEdit get() = workflow.canEdit
     val canCancel get() = workflow.canCancel
+    val canPlaceWithoutPayment get() = count > 0 && workflow.toPlaced() != null
     val canSendToKitchen get() = count > 0 && workflow.toCooking() != null
     val discount get() = receipts.sumOf { it.discount }
     val netTotal get() = total - discount

@@ -117,16 +117,18 @@ class OrderEditorScreenTest {
         val empty = Guest(1, emptyList())
         val filled = Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)))
         val order = mutableStateOf(Order(listOf(empty), 1))
+        var action: OrderAction? = null
         compose.setContent {
             AppTheme {
-                AppNotifierHost { OrderEditorScreen(OrderUiState(order = order.value, loading = false)) {} }
+                AppNotifierHost { OrderEditorScreen(OrderUiState(order = order.value, loading = false)) { action = it } }
             }
         }
         val pay = compose.onNodeWithText("Оплатить")
         compose.onNodeWithText("Разделить счёт").assertDoesNotExist()
         val profile = compose.onNodeWithText("Профиль гостя")
-        val kitchen = compose.onNodeWithText("На кухню")
-        kitchen.assertIsNotEnabled()
+        compose.onNodeWithText("На кухню").assertDoesNotExist()
+        val place = compose.onNodeWithText("Оформить без оплаты")
+        place.assertIsNotEnabled()
         pay.assertIsNotEnabled()
         profile.assertIsEnabled()
         compose.runOnIdle { order.value = Order(listOf(filled, empty.copy(number = 2)), 1) }
@@ -134,11 +136,12 @@ class OrderEditorScreenTest {
         profile.assertIsEnabled()
         compose.runOnIdle { order.value = Order(listOf(filled, filled.copy(number = 2)), 1) }
         profile.assertIsEnabled()
-        kitchen.assertIsEnabled()
+        place.assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(OrderAction.PlaceWithoutPayment, action) }
         compose.runOnIdle { order.value = order.value.copy(status = OrderStatus.Ready) }
-        kitchen.assertIsDisplayed().assertIsNotEnabled()
+        place.assertIsDisplayed().assertIsNotEnabled()
         compose.runOnIdle { order.value = order.value.copy(status = OrderStatus.Cooking, kitchenChanges = true) }
-        kitchen.assertIsEnabled()
+        place.assertIsEnabled()
     }
 
     @Test

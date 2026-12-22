@@ -70,4 +70,23 @@ class OrderWorkflowTest {
             assertEquals(status, flow.afterKitchenEdit(status, true))
         }
     }
+
+    @Test
+    fun placingWithoutPaymentLeavesKitchenAndPaymentPending() {
+        for (payment in listOf(PaymentStatus.Unpaid, PaymentStatus.Partial)) {
+            val current = open.copy(paymentStatus = payment)
+            assertTrue(current.canPlaceWithoutPayment)
+            val placed = current.copy(status = requireNotNull(current.workflow.toPlaced()))
+            assertEquals(OrderStatus.Placed, placed.status)
+            assertEquals(OrderStep.SendToKitchen, placed.workflow.primaryAction)
+            assertEquals(OrderStatus.Cooking, placed.workflow.next())
+            assertEquals(OrderStatus.Placed, current.copy(status = OrderStatus.Cooking,
+                kitchenChanges = true).workflow.toPlaced())
+        }
+        assertFalse(open.copy(guests = emptyList()).canPlaceWithoutPayment)
+        assertFalse(open.copy(paymentStatus = PaymentStatus.Paid).canPlaceWithoutPayment)
+        for (status in OrderStatus.entries - setOf(OrderStatus.Open, OrderStatus.Placed)) {
+            assertNull(open.copy(status = status).workflow.toPlaced())
+        }
+    }
 }

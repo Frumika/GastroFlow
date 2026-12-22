@@ -36,6 +36,11 @@ class OrderWorkflow(
         OrderStep.Continue, OrderStep.Pay, null -> null
     }
 
+    fun toPlaced(): OrderStatus? = OrderStatus.Placed.takeIf {
+        canEdit && (status == OrderStatus.Open || status == OrderStatus.Placed ||
+            (status == OrderStatus.Cooking && kitchenChanges))
+    }
+
     fun toCooking(): OrderStatus? =
         OrderStatus.Cooking.takeIf { fulfillment == OrderStep.SendToKitchen }
 
