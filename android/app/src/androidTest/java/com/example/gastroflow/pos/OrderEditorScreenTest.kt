@@ -15,14 +15,14 @@ import com.example.gastroflow.pos.entities.order.model.OrderLine
 import com.example.gastroflow.pos.entities.order.model.OrderType
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
-import com.example.gastroflow.pos.pages.order.ui.OrderScreen
+import com.example.gastroflow.pos.pages.order.ui.editor.OrderEditorScreen
 import com.example.gastroflow.pos.shared.theme.AppTheme
 import com.example.gastroflow.pos.shared.ui.notifier.AppNotifierHost
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
-class OrderScreenTest {
+class OrderEditorScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
@@ -30,7 +30,7 @@ class OrderScreenTest {
         val name = "Александра " + "Константинова".repeat(6)
         val guest = Guest(1, listOf(OrderLine("1", "tea", "Чай", 15_000)), name)
         val state = OrderUiState(order = Order(listOf(guest), 1), loading = false)
-        compose.setContent { AppTheme { AppNotifierHost { OrderScreen(state) {} } } }
+        compose.setContent { AppTheme { AppNotifierHost { OrderEditorScreen(state) {} } } }
         compose.onNodeWithText(name, useUnmergedTree = true)
             .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { read ->
                 val layouts = mutableListOf<TextLayoutResult>()
@@ -50,7 +50,7 @@ class OrderScreenTest {
         compose.setContent {
             AppTheme {
                 AppNotifierHost {
-                    OrderScreen(state.value) {
+                    OrderEditorScreen(state.value) {
                         actions.add(it)
                         state.value = state.value.copy(
                             guestProfiles = if (it == OrderAction.OpenGuestProfile) listOf(profile) else null)
@@ -87,7 +87,7 @@ class OrderScreenTest {
         val order = mutableStateOf(Order(listOf(empty), 1))
         compose.setContent {
             AppTheme {
-                AppNotifierHost { OrderScreen(OrderUiState(order = order.value, loading = false)) {} }
+                AppNotifierHost { OrderEditorScreen(OrderUiState(order = order.value, loading = false)) {} }
             }
         }
         val pay = compose.onNodeWithText("Оплатить")
@@ -119,7 +119,7 @@ class OrderScreenTest {
             loading = false,
         )
         val actions = mutableListOf<OrderAction>()
-        compose.setContent { AppTheme { AppNotifierHost { OrderScreen(state) { actions.add(it) } } } }
+        compose.setContent { AppTheme { AppNotifierHost { OrderEditorScreen(state) { actions.add(it) } } } }
         compose.onNodeWithContentDescription("Настроить состав: Ролл с курицей").performClick()
         compose.runOnIdle { assertTrue(actions.isEmpty()) }
         val notice = compose.onNodeWithText("Редактирование блюда пока недоступно")
@@ -154,7 +154,7 @@ class OrderScreenTest {
             loading = false,
         )
         val actions = mutableListOf<OrderAction>()
-        compose.setContent { AppTheme { AppNotifierHost { OrderScreen(state) { actions.add(it) } } } }
+        compose.setContent { AppTheme { AppNotifierHost { OrderEditorScreen(state) { actions.add(it) } } } }
         compose.onNodeWithText("Стол 5").performClick()
         val footer = compose.onNodeWithText("Схема зала").assertIsDisplayed()
         val before = footer.getUnclippedBoundsInRoot()
@@ -175,7 +175,7 @@ class OrderScreenTest {
         compose.setContent {
             AppTheme {
                 AppNotifierHost {
-                    OrderScreen(OrderUiState(order = order.value, loading = false)) { action ->
+                    OrderEditorScreen(OrderUiState(order = order.value, loading = false)) { action ->
                         if (action is OrderAction.SelectType) {
                             order.value = order.value.copy(type = action.type)
                         }
@@ -201,7 +201,7 @@ class OrderScreenTest {
         compose.setContent {
             AppTheme {
                 AppNotifierHost {
-                    OrderScreen(state.value) { action ->
+                    OrderEditorScreen(state.value) { action ->
                         actions.add(action)
                         state.value = state.value.copy(
                             pendingGuestRemoval = if (action is OrderAction.RemoveGuest) guest else null,

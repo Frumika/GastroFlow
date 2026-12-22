@@ -2,8 +2,8 @@ package com.example.gastroflow.pos
 
 import com.example.gastroflow.pos.entities.order.model.*
 import com.example.gastroflow.pos.entities.order.data.queryBatch
-import com.example.gastroflow.pos.pages.order.ui.list.amount
-import com.example.gastroflow.pos.pages.order.ui.list.location
+import com.example.gastroflow.pos.entities.order.ui.amount
+import com.example.gastroflow.pos.entities.order.ui.location
 import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.*

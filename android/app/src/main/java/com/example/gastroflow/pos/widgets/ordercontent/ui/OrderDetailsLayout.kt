@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.pages.order.ui.details
+package com.example.gastroflow.pos.widgets.ordercontent.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,13 +19,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.entities.order.model.Order
-import com.example.gastroflow.pos.pages.order.ui.list.amount
-import com.example.gastroflow.pos.pages.order.ui.list.location
+import com.example.gastroflow.pos.entities.order.ui.amount
+import com.example.gastroflow.pos.entities.order.ui.location
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton
 import com.example.gastroflow.pos.shared.ui.button.ButtonType
-import com.example.gastroflow.pos.widgets.ordercontent.ui.OrderContent
+import com.example.gastroflow.pos.entities.order.ui.guestCount
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -104,16 +104,6 @@ internal fun InfoRow(
         Text(value, Modifier.widthIn(max = 218.dp), textAlign = TextAlign.End, color = color, style = Theme.typography.labelSmall)
     }
     if (!last) HorizontalDivider(color = Theme.color.graphicDisabled)
-}
-
-internal fun guestCount(count: Int): String {
-    val noun = when {
-        count % 100 in 11..14 -> "гостей"
-        count % 10 == 1 -> "гость"
-        count % 10 in 2..4 -> "гостя"
-        else -> "гостей"
-    }
-    return "$count $noun"
 }
 
 private val time = DateTimeFormatter.ofPattern("HH:mm")

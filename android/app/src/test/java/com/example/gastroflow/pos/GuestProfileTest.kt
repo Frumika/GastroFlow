@@ -5,8 +5,8 @@ import com.example.gastroflow.pos.entities.order.model.GuestProfile
 import com.example.gastroflow.pos.entities.order.model.NewGuestProfile
 import androidx.compose.ui.text.AnnotatedString
 import com.example.gastroflow.pos.entities.order.model.localPhoneDigits
-import com.example.gastroflow.pos.pages.order.ui.orderpanel.GuestPhoneMask
-import com.example.gastroflow.pos.pages.order.ui.orderpanel.displayGuestPhone
+import com.example.gastroflow.pos.pages.order.ui.editor.orderpanel.GuestPhoneMask
+import com.example.gastroflow.pos.pages.order.ui.editor.orderpanel.displayGuestPhone
 import org.junit.Assert.*
 import org.junit.Test
 

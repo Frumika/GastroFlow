@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.pages.order.ui.menupanel
+package com.example.gastroflow.pos.pages.order.ui.editor.menupanel
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,8 +25,8 @@ import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.entities.menu.model.Dish
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
-import com.example.gastroflow.pos.pages.order.ui.Choice
-import com.example.gastroflow.pos.pages.order.ui.OrderSearch
+import com.example.gastroflow.pos.pages.order.ui.editor.Choice
+import com.example.gastroflow.pos.shared.ui.search.AppSearchField
 import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdown
@@ -45,8 +45,9 @@ internal fun MenuPanel(state: OrderUiState, onAction: (OrderAction) -> Unit, mod
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Меню", Modifier.weight(1f), color = colors.fontTertiary,
                 style = Theme.typography.labelLarge.copy(fontSize = 26.sp))
-            OrderSearch(state.search, { onAction(OrderAction.Search(it)) },
-                Modifier.fillMaxWidth(0.68f).wrapContentWidth(Alignment.End).width(400.dp))
+            AppSearchField(state.search, { onAction(OrderAction.Search(it)) },
+                Modifier.fillMaxWidth(0.68f).wrapContentWidth(Alignment.End).width(400.dp),
+                "Например, капучино", "Поиск по названию")
         }
         Spacer(Modifier.height(14.dp))
         Categories(state, onAction)

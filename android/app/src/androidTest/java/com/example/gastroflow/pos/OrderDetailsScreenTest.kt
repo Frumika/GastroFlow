@@ -6,7 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.example.gastroflow.pos.entities.order.model.*
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.ui.details.ActiveOrderDetailsScreen
-import com.example.gastroflow.pos.pages.order.ui.details.HistoryOrderDetailsScreen
+import com.example.gastroflow.pos.pages.history.ui.details.HistoryOrderDetailsScreen
 import com.example.gastroflow.pos.shared.theme.AppTheme
 import com.example.gastroflow.pos.shared.ui.notifier.AppNotifierHost
 import org.junit.Assert.assertEquals

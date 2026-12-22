@@ -16,6 +16,7 @@ import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.entities.menu.data.MenuRepository
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
 import com.example.gastroflow.pos.pages.login.model.LoginViewModel
+import com.example.gastroflow.pos.pages.history.model.HistoryViewModel
 import com.example.gastroflow.pos.pages.order.model.OrderViewModel
 
 class MainActivity : ComponentActivity() {
@@ -24,11 +25,15 @@ class MainActivity : ComponentActivity() {
             initializer { LoginViewModel(LocalEmployeeThemes(applicationContext)) }
         }
     }
+    private val database by lazy { PosDatabase.get(applicationContext) }
+    private val orders by lazy { OrderRepository(database) }
+    private val historyViewModel by viewModels<HistoryViewModel> {
+        viewModelFactory { initializer { HistoryViewModel(orders) } }
+    }
     private val orderViewModel by viewModels<OrderViewModel> {
         viewModelFactory {
             initializer {
-                val db = PosDatabase.get(applicationContext)
-                OrderViewModel(MenuRepository(db.menu()), OrderRepository(db))
+                OrderViewModel(MenuRepository(database.menu()), orders)
             }
         }
     }
@@ -43,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 bars.isAppearanceLightStatusBars = !login.darkTheme
                 bars.isAppearanceLightNavigationBars = !login.darkTheme
             }
-            GastroFlowApp(loginViewModel, login) { orderViewModel }
+            GastroFlowApp(loginViewModel, login, { orderViewModel }, { historyViewModel })
         }
     }
 }

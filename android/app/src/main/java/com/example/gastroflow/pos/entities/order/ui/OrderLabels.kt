@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.pages.order.ui.list
+package com.example.gastroflow.pos.entities.order.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -66,4 +66,14 @@ internal fun paymentColor(status: PaymentStatus): Color = with(Theme.color) {
         PaymentStatus.Partial -> fontWarning
         PaymentStatus.Paid -> fontPositive
     }
+}
+
+internal fun guestCount(count: Int): String {
+    val noun = when {
+        count % 100 in 11..14 -> "гостей"
+        count % 10 == 1 -> "гость"
+        count % 10 in 2..4 -> "гостя"
+        else -> "гостей"
+    }
+    return "$count $noun"
 }

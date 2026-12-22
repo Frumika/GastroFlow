@@ -30,7 +30,6 @@ class OrderViewModel(
         load()
     }
 
-    val employees = orders.employees
     fun observeDetails(number: Int) = orders.observe(number).catch {
         if (it is CancellationException) throw it
         Log.e("Order", "Cannot load order details", it)

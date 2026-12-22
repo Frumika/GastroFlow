@@ -16,8 +16,8 @@ import androidx.compose.ui.unit.sp
 import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.entities.order.model.*
 import com.example.gastroflow.pos.pages.order.model.OrderAction
-import com.example.gastroflow.pos.pages.order.ui.details.guestCount
-import com.example.gastroflow.pos.pages.order.ui.list.location
+import com.example.gastroflow.pos.entities.order.ui.guestCount
+import com.example.gastroflow.pos.entities.order.ui.location
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.*

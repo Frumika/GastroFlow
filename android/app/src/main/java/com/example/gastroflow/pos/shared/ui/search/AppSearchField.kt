@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.pages.order.ui
+package com.example.gastroflow.pos.shared.ui.search
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -23,8 +23,8 @@ import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.shared.theme.Theme
 
 @Composable
-internal fun OrderSearch(value: String, onChange: (String) -> Unit, modifier: Modifier,
-    placeholder: String = "Например, капучино", description: String = "Поиск по названию",
+internal fun AppSearchField(value: String, onChange: (String) -> Unit, modifier: Modifier,
+    placeholder: String, description: String = placeholder,
 ) {
     val colors = Theme.color
     val requester = remember { FocusRequester() }

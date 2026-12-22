@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.example.gastroflow.pos.widgets.ordercontent.ui.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -13,9 +14,9 @@ import com.example.gastroflow.pos.entities.order.model.Order
 import com.example.gastroflow.pos.entities.order.model.OrderStatus
 import com.example.gastroflow.pos.entities.order.model.nextStatus
 import com.example.gastroflow.pos.pages.order.model.OrderAction
-import com.example.gastroflow.pos.pages.order.ui.list.label
-import com.example.gastroflow.pos.pages.order.ui.list.paymentColor
-import com.example.gastroflow.pos.pages.order.ui.list.statusColor
+import com.example.gastroflow.pos.entities.order.ui.label
+import com.example.gastroflow.pos.entities.order.ui.paymentColor
+import com.example.gastroflow.pos.entities.order.ui.statusColor
 import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize

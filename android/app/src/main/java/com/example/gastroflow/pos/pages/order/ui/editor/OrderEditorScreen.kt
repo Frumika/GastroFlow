@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.pages.order.ui
+package com.example.gastroflow.pos.pages.order.ui.editor
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,15 +16,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.pages.order.model.OrderAction
 import com.example.gastroflow.pos.pages.order.model.OrderUiState
-import com.example.gastroflow.pos.pages.order.ui.menupanel.MenuPanel
-import com.example.gastroflow.pos.pages.order.ui.orderpanel.GuestProfileDialog
-import com.example.gastroflow.pos.pages.order.ui.orderpanel.OrderPanel
-import com.example.gastroflow.pos.pages.order.ui.orderpanel.RemoveGuestDialog
+import com.example.gastroflow.pos.pages.order.ui.editor.menupanel.MenuPanel
+import com.example.gastroflow.pos.pages.order.ui.editor.orderpanel.GuestProfileDialog
+import com.example.gastroflow.pos.pages.order.ui.editor.orderpanel.OrderPanel
+import com.example.gastroflow.pos.pages.order.ui.editor.orderpanel.RemoveGuestDialog
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.button.AppButton
 
 @Composable
-fun OrderScreen(state: OrderUiState, onAction: (OrderAction) -> Unit) {
+fun OrderEditorScreen(state: OrderUiState, onAction: (OrderAction) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when {
             state.error != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {

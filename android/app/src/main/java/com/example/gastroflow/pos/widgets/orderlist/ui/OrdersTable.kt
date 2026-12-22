@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.pages.order.ui.list
+package com.example.gastroflow.pos.widgets.orderlist.ui
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,8 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gastroflow.pos.R
 import com.example.gastroflow.pos.entities.order.model.*
-import com.example.gastroflow.pos.pages.order.model.OrderAction
-import com.example.gastroflow.pos.pages.order.model.localTime
+import com.example.gastroflow.pos.entities.order.ui.*
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.AppButton
@@ -33,7 +32,7 @@ private val timeFormat = DateTimeFormatter.ofPattern("HH:mm")
 @Composable
 internal fun OrdersTable(
     window: OrderWindow?, filter: OrderFilter, onSort: (OrderColumn) -> Unit, onMore: (Int) -> Unit,
-    onAction: (OrderAction) -> Unit, onDetails: (Order) -> Unit, modifier: Modifier,
+    rowAction: (@Composable (Order) -> Unit)?, onDetails: (Int) -> Unit, modifier: Modifier,
 ) {
     val colors = Theme.color
     val history = filter.history
@@ -95,9 +94,9 @@ internal fun OrdersTable(
                             Text(order.amount, style = Theme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 color = if (order.status == OrderStatus.Refund) colors.fontAccent else colors.fontTertiary)
                         }
-                        if (!history) Action(order, onAction)
+                        rowAction?.invoke(order)
                         Spacer(Modifier.width(gap))
-                        AppButton(text = null, onClick = { onDetails(order) }, icon = painterResource(R.drawable.ic_chevron_right),
+                        AppButton(text = null, onClick = { onDetails(order.number) }, icon = painterResource(R.drawable.ic_chevron_right),
                             iconDescription = "Состав заказа № ${order.number}",
                             size = ComponentSize.Small, type = ButtonType.Neutral)
                     }
@@ -134,28 +133,4 @@ private fun Heading(label: String, modifier: Modifier = Modifier) {
 @Composable
 private fun Cell(label: String, modifier: Modifier = Modifier, color: Color = Theme.color.fontTertiary) {
     Text(label, modifier, style = Theme.typography.labelSmall, color = color)
-}
-
-@Composable
-private fun Action(order: Order, onAction: (OrderAction) -> Unit) {
-    if (order.status == OrderStatus.Open && !order.canEdit) {
-        Spacer(Modifier.width(172.dp))
-        return
-    }
-    val (label, type) = when (order.status) {
-        OrderStatus.Open -> "Продолжить" to ButtonType.Warning
-        OrderStatus.Placed -> "На кухню" to ButtonType.Secondary
-        OrderStatus.Cooking -> if (order.kitchenChanges) "На кухню" to ButtonType.Secondary
-            else "Готов" to ButtonType.Positive
-        OrderStatus.Ready -> "Выдать" to ButtonType.Secondary
-        OrderStatus.Issued -> "Оплатить" to ButtonType.Secondary
-        else -> return
-    }
-    AppButton(label, {
-        when (order.status) {
-            OrderStatus.Open -> onAction(OrderAction.Resume(order))
-            OrderStatus.Issued -> onAction(OrderAction.OpenPayment(order.number))
-            else -> onAction(OrderAction.Advance(order))
-        }
-    }, Modifier.width(172.dp).padding(start = 16.dp), size = ComponentSize.Small, type = type)
 }

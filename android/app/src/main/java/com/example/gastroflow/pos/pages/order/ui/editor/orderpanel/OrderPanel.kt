@@ -1,4 +1,4 @@
-package com.example.gastroflow.pos.pages.order.ui.orderpanel
+package com.example.gastroflow.pos.pages.order.ui.editor.orderpanel
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource

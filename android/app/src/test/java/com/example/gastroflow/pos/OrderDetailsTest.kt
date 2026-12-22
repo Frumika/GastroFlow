@@ -3,7 +3,7 @@ package com.example.gastroflow.pos
 import com.example.gastroflow.pos.database.tables.OrderRow
 import com.example.gastroflow.pos.entities.order.data.withoutPaidKitchenDraft
 import com.example.gastroflow.pos.entities.order.model.*
-import com.example.gastroflow.pos.pages.order.ui.details.guestCount
+import com.example.gastroflow.pos.entities.order.ui.guestCount
 import org.junit.Assert.*
 import org.junit.Test
 

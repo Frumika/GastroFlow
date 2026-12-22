@@ -25,7 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.gastroflow.pos.pages.order.ui.details.guestCount
+import com.example.gastroflow.pos.entities.order.ui.guestCount
 
 internal val Guest.discountTitle: String
     get() = profileName?.let { "Скидка · $it" } ?: "Скидка для гостя $number"
