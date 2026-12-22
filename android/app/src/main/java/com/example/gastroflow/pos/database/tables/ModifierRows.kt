@@ -26,7 +26,6 @@ data class ModifierOptionRow(
     val exclusion: String? = null,
 )
 
-// Снимок принадлежит строке заказа и сохраняется при удалении варианта из меню.
 @Entity(tableName = "line_modifiers", primaryKeys = ["lineId", "optionId"],
     foreignKeys = [ForeignKey(entity = LineRow::class, parentColumns = ["id"],
         childColumns = ["lineId"], onDelete = ForeignKey.CASCADE)])

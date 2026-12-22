@@ -72,7 +72,7 @@ fun AppContent(
                 AppSection.Orders -> OrderRoute(orderViewModel, employee.fullName)
                 AppSection.History -> HistoryRoute(historyViewModel)
                 AppSection.Hall -> Text(
-                    "Раздел «${section.title}» в разработке",
+                    "Пока раздела ${section.title} нет",
                     style = AppContentStyle.textStyle,
                     color = AppContentStyle.textColor,
                 )

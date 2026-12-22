@@ -29,7 +29,6 @@ enum class NoticeType(val title: String, val symbol: String) {
     Error("Ошибка", "×"),
 }
 
-// Каждое нажатие, включая повторное, запускает новый отсчёт времени.
 internal class Notice(val message: String, val type: NoticeType)
 
 @Stable

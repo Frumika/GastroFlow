@@ -13,7 +13,6 @@ data class GuestProfileRow(
     val phone: String,
 )
 
-// Один профиль на место в заказе. Удаление места сохраняет профиль для будущих заказов.
 @Entity(
     tableName = "guest_profile_links",
     foreignKeys = [

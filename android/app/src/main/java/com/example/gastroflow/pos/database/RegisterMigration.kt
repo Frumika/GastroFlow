@@ -5,7 +5,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 internal object RegisterMigration : Migration(10, 11) {
     override fun migrate(db: SupportSQLiteDatabase) {
-        // Сохраняем обе дочерние таблицы до DROP: у модификаторов ON DELETE CASCADE.
         db.execSQL("CREATE TEMP TABLE old_dishes AS SELECT * FROM dishes ORDER BY rowid")
         db.execSQL("CREATE TEMP TABLE old_modifier_groups AS SELECT * FROM modifier_groups ORDER BY rowid")
         db.execSQL("CREATE TEMP TABLE old_modifier_options AS SELECT * FROM modifier_options ORDER BY rowid")

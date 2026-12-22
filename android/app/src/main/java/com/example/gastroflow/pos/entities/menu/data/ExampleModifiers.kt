@@ -28,7 +28,6 @@ internal class ExampleModifiers {
     private fun volumes(dish: String, medium: Int = 300, large: Int = 400, largePrice: Long = 6_000L) {
         val id = "$dish/$Size"
         groups += ModifierGroupRow(id, dish, "Объём", Size.name, groups.size)
-        // Сохраняем идентификаторы прежних объёмов для уже оформленных позиций.
         options += ModifierOptionRow("$id/250ml", id, "250 мл", 0, true, 0)
         options += ModifierOptionRow("$id/0", id, "$medium мл", 3_000, false, 1)
         options += ModifierOptionRow("$id/1", id, "$large мл", largePrice, false, 2)

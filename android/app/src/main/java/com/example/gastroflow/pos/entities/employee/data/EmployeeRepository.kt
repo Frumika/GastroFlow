@@ -25,13 +25,13 @@ class EmployeeRepository(private val db: PosDatabase, context: Context) : Employ
     private val dao = db.register()
     private val legacy = context.getSharedPreferences("employee_themes", Context.MODE_PRIVATE)
 
-    override val registerLabel = dao.observeRegister(LOCAL_REGISTER)
-        .onStart { db.withTransaction { initializeRegister() } }
-        .map { info ->
-            info?.let {
-                if (it.venueName == "GastroFlow") it.registerName else "${it.venueName} · ${it.registerName}"
+    override val registerLabel =
+        dao.observeRegister(LOCAL_REGISTER).onStart { db.withTransaction { initializeRegister() } }
+            .map { info ->
+                info?.let {
+                    if (it.venueName == "GastroFlow") it.registerName else "${it.venueName} · ${it.registerName}"
+                }
             }
-        }
 
     private suspend fun initializeRegister() {
         dao.insertVenue(VenueRow(1, "GastroFlow"))
@@ -45,16 +45,20 @@ class EmployeeRepository(private val db: PosDatabase, context: Context) : Employ
     }
 
     override suspend fun start(id: Long) = db.withTransaction {
-        // Ввод PIN может завершиться раньше первой загрузки шапки.
         initializeRegister()
         val row = requireNotNull(dao.employee(id))
         val current = dao.openShift(LOCAL_REGISTER)
         val shift = current ?: run {
-            val newShift = ShiftRow(registerId = LOCAL_REGISTER, openedAt = System.currentTimeMillis())
+            val newShift =
+                ShiftRow(registerId = LOCAL_REGISTER, openedAt = System.currentTimeMillis())
             newShift.copy(id = dao.insertShift(newShift))
         }
         dao.joinShift(ShiftEmployeeRow(shift.id, id))
-        if (current == null) dao.log(ActionRow(shiftId = shift.id, employeeId = id, action = "SHIFT_OPEN"))
+        if (current == null) dao.log(
+            ActionRow(
+                shiftId = shift.id, employeeId = id, action = "SHIFT_OPEN"
+            )
+        )
         dao.log(ActionRow(shiftId = shift.id, employeeId = id, action = "LOGIN"))
         val time = Instant.ofEpochMilli(shift.openedAt).atZone(ZoneId.systemDefault())
             .format(DateTimeFormatter.ofPattern("HH:mm"))
@@ -66,7 +70,10 @@ class EmployeeRepository(private val db: PosDatabase, context: Context) : Employ
     override suspend fun finish(employee: Employee) = db.withTransaction {
         val shift = employee.shiftId
         check(dao.close(shift, System.currentTimeMillis()) == 1)
-        dao.log(ActionRow(shiftId = shift, employeeId = employee.id,
-            action = "SHIFT_CLOSE"))
+        dao.log(
+            ActionRow(
+                shiftId = shift, employeeId = employee.id, action = "SHIFT_CLOSE"
+            )
+        )
     }
 }

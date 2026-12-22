@@ -43,7 +43,6 @@ abstract class PosDatabase : RoomDatabase() {
     }
 }
 
-// Не пересоздаём guests: на неё ссылаются строки заказа с ON DELETE CASCADE.
 internal object MultipleOrders : Migration(3, 4) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE order_draft RENAME TO orders")
@@ -72,7 +71,6 @@ internal object PaymentStatuses : Migration(4, 5) {
 internal object PartialPaymentAmount : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE orders ADD COLUMN partialPaid INTEGER")
-        // В версии 5 частичная оплата была только у демонстрационного заказа № 129.
         db.execSQL("UPDATE orders SET partialPaid = 24000 WHERE id = 129 AND paymentStatus = 'Partial'")
     }
 }
