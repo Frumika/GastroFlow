@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import com.example.gastroflow.pos.R
+import com.example.gastroflow.pos.app.ui.AppSection
 import com.example.gastroflow.pos.shared.ui.button.AppButton
 import com.example.gastroflow.pos.shared.ui.button.ButtonType
 import com.example.gastroflow.pos.entities.employee.model.Employee
@@ -18,9 +19,6 @@ import com.example.gastroflow.pos.widgets.header.ui.profile.ProfileAction
 import com.example.gastroflow.pos.widgets.header.ui.tabgroup.TabGroup
 import com.example.gastroflow.pos.widgets.header.ui.tabitem.TabItem
 
-enum class AppSection(val title: String) {
-    Orders("Заказы"), History("История"), Hall("Зал")
-}
 
 @Composable
 fun AppHeader(
@@ -33,14 +31,17 @@ fun AppHeader(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
             .background(AppHeaderStyle.backgroundColor)
             .padding(AppHeaderStyle.contentPadding),
         horizontalArrangement = Arrangement.spacedBy(AppHeaderStyle.profileSpacing),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(AppHeaderStyle.logoTabSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {

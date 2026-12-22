@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gastroflow.pos.entities.employee.data.LocalEmployeeThemes
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.gastroflow.pos.app.ui.gastroflowapp.GastroFlowApp
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.entities.menu.data.MenuRepository
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
