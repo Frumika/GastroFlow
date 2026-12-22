@@ -17,7 +17,6 @@ import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.ComponentSize
 import com.example.gastroflow.pos.shared.ui.button.*
-import androidx.compose.ui.window.Dialog
 
 @Composable
 internal fun TenderPanel(due: Long, busy: Boolean, modifier: Modifier, onSubmit: (Payment, Long) -> Unit) {
@@ -25,7 +24,6 @@ internal fun TenderPanel(due: Long, busy: Boolean, modifier: Modifier, onSubmit:
     var selected by rememberSaveable { mutableStateOf(TenderField.Cash) }
     var edited by rememberSaveable { mutableStateOf(TenderField.Cash) }
     var input by rememberSaveable { mutableStateOf("") }
-    var confirm by remember { mutableStateOf(false) }
     val tender = calculateTender(due, edited, input)
     val method = tender.method
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -48,28 +46,12 @@ internal fun TenderPanel(due: Long, busy: Boolean, modifier: Modifier, onSubmit:
         }
         val action = when (method) {
             Payment.Cash -> "Принять наличные"
-            Payment.Card -> "Отправить на терминал"
+            Payment.Card -> "Принять оплату картой"
             Payment.Mixed, null -> "Принять оплату"
         }
         AppButton("$action · ${due.money()}", {
-            if (method == Payment.Cash) onSubmit(method, tender.cash) else confirm = true
+            if (method != null) onSubmit(method, tender.cash)
         }, Modifier.fillMaxWidth(), enabled = !busy && method != null)
-    }
-    if (confirm && method != null) Dialog(onDismissRequest = { confirm = false }) {
-        Column(Modifier.background(c.backgroundPrimary, RoundedCornerShape(18.dp)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Демо-оплата", style = Theme.typography.labelLarge, color = c.fontTertiary)
-            if (tender.cash > 0) AmountRow("Наличные", tender.cash.money())
-            AmountRow("Карта", tender.card.money())
-            Text("Терминал не подключён. Платёж сохранится только на этой кассе без списания с карты.",
-                style = Theme.typography.labelSmall, color = c.fontDisabled)
-            AppButton("Подтвердить оплату", {
-                confirm = false
-                onSubmit(method, tender.cash)
-            }, Modifier.fillMaxWidth(), enabled = !busy, size = ComponentSize.Small)
-            AppButton("Отмена", { confirm = false }, Modifier.fillMaxWidth(),
-                type = ButtonType.Neutral, size = ComponentSize.Small)
-        }
     }
 }
 

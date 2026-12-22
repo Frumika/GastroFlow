@@ -27,7 +27,7 @@ class PaymentScreenTest {
         compose.onNode(hasText("Скидка · Мария Соколова") and hasAnyAncestor(isDialog())).assertIsDisplayed()
     }
 
-    @Test fun discountAndMixedPaymentRequireConfirmation() {
+    @Test fun discountedMixedPaymentSubmitsImmediately() {
         val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 20_000)))), 1)
         val actions = mutableListOf<OrderAction>()
         compose.setContent {
@@ -42,12 +42,23 @@ class PaymentScreenTest {
         compose.onNodeWithText("Карта").performClick()
         compose.onNodeWithText("50 %").performClick()
         compose.onNodeWithText("Принять оплату", substring = true).performClick()
-        compose.onNodeWithText("Отмена").performClick()
-        compose.runOnIdle { assertEquals(0, actions.size) }
-        compose.onNodeWithText("Принять оплату", substring = true).performClick()
-        compose.onNodeWithText("Подтвердить оплату").performClick()
+        compose.onNode(isDialog()).assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(OrderAction.AcceptPayment(order, PaymentRequest(null, 2_000, Payment.Mixed, 9_000)),
+                actions.single())
+        }
+    }
+
+    @Test fun cardPaymentSubmitsImmediately() {
+        val order = Order(listOf(Guest(1, listOf(OrderLine("1", "tea", "Чай", 20_000)))), 1)
+        val actions = mutableListOf<OrderAction>()
+        compose.setContent { AppTheme { PaymentScreen(order, false, false) { actions.add(it) } } }
+        compose.onNodeWithText("Карта").performClick()
+        compose.onNodeWithText("Всё картой").performClick()
+        compose.onNodeWithText("Принять оплату картой", substring = true).performClick()
+        compose.onNode(isDialog()).assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(OrderAction.AcceptPayment(order, PaymentRequest(null, 0, Payment.Card, 0)),
                 actions.single())
         }
     }
