@@ -12,7 +12,11 @@ import com.example.gastroflow.pos.shared.ui.button.AppButton
 import com.example.gastroflow.pos.widgets.orderlist.ui.*
 
 @Composable
-internal fun ActiveOrdersScreen(list: OrderListState, onCreate: () -> Unit, onAction: (OrderAction) -> Unit) {
+internal fun ActiveOrdersScreen(
+    list: OrderListState,
+    onCreate: () -> Unit,
+    onAction: (OrderAction) -> Unit
+) {
     val filter = list.filter
     OrderListLayout(
         title = "Активные заказы",
@@ -21,15 +25,28 @@ internal fun ActiveOrdersScreen(list: OrderListState, onCreate: () -> Unit, onAc
         headerAction = { AppButton("+  Новый заказ", onCreate) },
         rowAction = { order ->
             order.workflow.primaryAction?.let { step ->
-                OrderStepButton(order, step, onAction, Modifier.width(172.dp).padding(start = 16.dp))
+                OrderStepButton(
+                    order,
+                    step,
+                    onAction,
+                    Modifier
+                        .width(172.dp)
+                        .padding(start = 16.dp)
+                )
             }
         },
     ) {
-        StatusFilter(filter, list.onFilter)
         TypeFilter(filter, list.onFilter)
-        Filter("Статус оплаты", PaymentStatus.entries, filter.paymentStatus, { it.label }, Modifier.width(224.dp)) {
+        Filter(
+            "Статус оплаты",
+            PaymentStatus.entries,
+            filter.paymentStatus,
+            { it.label },
+            Modifier.width(224.dp)
+        ) {
             list.onFilter(filter.copy(paymentStatus = it))
         }
+        StatusFilter(filter, list.onFilter)
         Spacer(Modifier.weight(1.4f))
     }
 }

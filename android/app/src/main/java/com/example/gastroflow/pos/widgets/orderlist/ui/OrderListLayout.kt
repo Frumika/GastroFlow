@@ -26,26 +26,49 @@ internal fun OrderListLayout(
     val filter = list.filter
     val onFilter = list.onFilter
     val colors = Theme.color
-    BoxWithConstraints(Modifier.fillMaxSize().background(colors.backgroundSecondary)) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(colors.backgroundSecondary)
+    ) {
         val width = (maxWidth - 56.dp).coerceAtLeast(970.dp)
         Column(
-            Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 16.dp)
+            Modifier
+                .fillMaxSize()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 28.dp, vertical = 16.dp)
                 .width(width),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(title, Modifier.weight(1f),
-                    color = colors.fontTertiary, style = Theme.typography.labelLarge.copy(fontSize = 30.sp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    title,
+                    Modifier.weight(1f),
+                    color = colors.fontTertiary,
+                    style = Theme.typography.labelLarge.copy(fontSize = 30.sp)
+                )
                 headerAction()
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 filters()
-                AppSearchField(filter.query, { onFilter(filter.copy(query = it)) },
-                    Modifier.width(282.dp).height(48.dp), "Поиск по номеру заказа")
+                AppSearchField(
+                    filter.query, { onFilter(filter.copy(query = it)) },
+                    Modifier
+                        .width(282.dp)
+                        .height(48.dp), "Поиск по номеру заказа"
+                )
             }
             key(filter) {
-                OrdersTable(list.window, filter, { onFilter(filter.toggle(it)) }, list.onMore,
-                    rowAction, onDetails, Modifier.weight(1f))
+                OrdersTable(
+                    list.window, filter, { onFilter(filter.toggle(it)) }, list.onMore,
+                    rowAction, onDetails, Modifier.weight(1f)
+                )
             }
         }
     }
@@ -53,22 +76,40 @@ internal fun OrderListLayout(
 
 @Composable
 internal fun RowScope.TypeFilter(filter: OrderFilter, onFilter: (OrderFilter) -> Unit) {
-    Filter("Тип заказа", OrderType.entries, filter.type, { it.label }, Modifier.weight(.9f)) {
+    Filter(
+        title = "Тип заказа",
+        options = OrderType.entries,
+        value = filter.type,
+        label = { it.label },
+        modifier = Modifier.weight(.9f)
+    ) {
         onFilter(filter.copy(type = it))
     }
 }
 
 @Composable
 internal fun RowScope.StatusFilter(filter: OrderFilter, onFilter: (OrderFilter) -> Unit) {
-    Filter("Все статусы", OrderStatus.entries.filter { it.historical == filter.history }, filter.status,
-        { it.group }, Modifier.weight(1f)) { onFilter(filter.copy(status = it)) }
+    Filter(
+        title = "Статус заказа",
+        options = OrderStatus.entries.filter { it.historical == filter.history },
+        value = filter.status,
+        label = { it.group },
+        modifier = Modifier.weight(1f)
+    ) { onFilter(filter.copy(status = it)) }
 }
 
 @Composable
 internal fun <T> Filter(
-    title: String, options: List<T>, value: T?, label: (T) -> String, modifier: Modifier, select: (T?) -> Unit,
+    title: String,
+    options: List<T>,
+    value: T?,
+    label: (T) -> String,
+    modifier: Modifier,
+    select: (T?) -> Unit,
 ) {
-    AppDropdown(value?.let(label) ?: title, listOf(title) + options.map(label),
+    AppDropdown(
+        value?.let(label) ?: title, listOf(title) + options.map(label),
         if (value == null) 0 else options.indexOf(value) + 1,
-        { select(options.getOrNull(it - 1)) }, modifier, minMenuWidth = 210.dp)
+        { select(options.getOrNull(it - 1)) }, modifier, minMenuWidth = 210.dp
+    )
 }
