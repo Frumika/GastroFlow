@@ -79,7 +79,6 @@ sealed interface OrderAction {
     data object CancelGuestRemoval : OrderAction
     data class Configure(val dishId: String, val lineId: String? = null) : OrderAction
     data class SelectOption(val id: String, val delta: Int = 1) : OrderAction
-    data class Comment(val value: String) : OrderAction
     data object SaveModifiers : OrderAction
     data object CancelModifiers : OrderAction
     data class Add(val dish: Dish) : OrderAction

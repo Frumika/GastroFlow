@@ -6,13 +6,11 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,7 +30,7 @@ internal fun ModifierPanel(draft: ModifierDraft, onAction: (OrderAction) -> Unit
     val line = draft.toLine()
     val cancel = { onAction(OrderAction.CancelModifiers) }
     BackHandler(onBack = cancel)
-    Column(modifier.fillMaxHeight().imePadding().padding(20.dp),
+    Column(modifier.fillMaxHeight().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             val title = if (line.quantity > 1) "${line.name} × ${line.quantity}" else line.name
@@ -43,22 +41,12 @@ internal fun ModifierPanel(draft: ModifierDraft, onAction: (OrderAction) -> Unit
         Column(Modifier.weight(1f).fillMaxWidth().background(c.backgroundPrimary, RoundedCornerShape(18.dp))
             .verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            for (group in draft.dish.groups) {
+            draft.dish.groups.forEachIndexed { index, group ->
+                if (index > 0) HorizontalDivider(color = c.graphicDisabled)
                 Text(group.title, color = c.fontTertiary, style = Theme.typography.labelMedium)
                 if (group.kind == ModifierKind.Extras) Extras(group, draft, onAction)
                 else Choices(group, draft, onAction)
-                HorizontalDivider(color = c.graphicDisabled)
             }
-            Text("Комментарий для кухни", color = c.fontTertiary, style = Theme.typography.labelMedium)
-            BasicTextField(
-                value = draft.comment,
-                onValueChange = { onAction(OrderAction.Comment(it)) },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 70.dp)
-                    .semantics { contentDescription = "Комментарий для кухни" }
-                    .background(c.graphicQuadruple, RoundedCornerShape(12.dp)).padding(14.dp),
-                textStyle = Theme.typography.labelSmall.copy(color = c.fontTertiary),
-                cursorBrush = SolidColor(c.graphicPrimary), maxLines = 4,
-            )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             AppButton("Отмена", cancel, Modifier.weight(1f), type = ButtonType.Surface)
@@ -78,7 +66,9 @@ private fun Choices(group: ModifierGroup, draft: ModifierDraft, onAction: (Order
     val single = group.kind == ModifierKind.Size || group.kind == ModifierKind.Single
     val shape = RoundedCornerShape(12.dp)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (option in group.options) {
+        val volumes = group.kind == ModifierKind.Size && group.options.size == 3 &&
+            group.options.all { it.title.endsWith(" мл") }
+        for ((index, option) in group.options.withIndex()) {
             val active = draft.count(option) > 0
             val style = if (active) Modifier.background(c.graphicSecondary, shape).border(2.dp, c.graphicPrimary, shape)
                 else Modifier.background(c.graphicQuadruple, shape)
@@ -87,7 +77,11 @@ private fun Choices(group: ModifierGroup, draft: ModifierDraft, onAction: (Order
                     role = if (single) Role.RadioButton else Role.Checkbox) {
                     onAction(OrderAction.SelectOption(option.id))
                 }.padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
-                Text(option.label, color = if (active) c.fontSecondary else c.fontDisabled,
+                val label = if (volumes) {
+                    val size = listOf("Small", "Medium", "Large")[index]
+                    "$size · ${option.copy(priceDelta = draft.priceDelta(option)).label}"
+                } else option.label
+                Text(label, color = if (active) c.fontSecondary else c.fontDisabled,
                     style = Theme.typography.labelSmall)
             }
         }

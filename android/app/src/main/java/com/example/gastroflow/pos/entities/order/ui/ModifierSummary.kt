@@ -9,5 +9,4 @@ internal val OrderLine.summary: String get() = buildList {
         if (item.count > 1) append(" × ${item.count}")
         if (item.total > 0) append(" +${item.total.money()}")
     })
-    if (comment.isNotBlank()) add(comment)
 }.joinToString(" · ")

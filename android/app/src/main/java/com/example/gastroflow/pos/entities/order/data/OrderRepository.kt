@@ -167,13 +167,16 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
 
     private suspend fun kitchenSnapshot(row: OrderRow): String {
         val destination = if (row.takeaway) "takeaway" else "table-${row.tableNumber}"
+        // Начатые до обновления правки сравниваем в исходном формате до отправки.
+        val includeDefaults = row.kitchenBaseline?.startsWith("v2|") ?: true
         val guests = requireNotNull(dao.read(orderId)).guests.sortedBy { it.guest.label }
         val items = guests.flatMap { guest ->
-            guest.toModel().lines.groupBy { it.kitchenKey() }.toSortedMap().map { (key, lines) ->
+            guest.toModel().lines.groupBy { it.kitchenKey(includeDefaults) }.toSortedMap().map { (key, lines) ->
                 "${guest.guest.label}:$key:${lines.sumOf { it.quantity }}"
             }
         }
-        return "$destination|${items.joinToString(",")}"
+        val prefix = if (includeDefaults) "v2|" else ""
+        return "$prefix$destination|${items.joinToString(",")}"
     }
 
     // Проверяем сохранённое состояние в той же транзакции, что и изменение.

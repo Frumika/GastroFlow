@@ -32,10 +32,9 @@ class ModifierDraftTest {
 
     @Test fun repeatedExtrasAndSizeRoundTrip() {
         val changed = draft.select("double", 1).select("cheese", 1).select("cheese", 1)
-            .copy(comment = "  С собой  ")
         val line = changed.toLine().copy(id = "id", quantity = 2)
         assertEquals(138_000L, line.total)
-        assertEquals("Двойной +200 ₽ · Сыр × 2 +100 ₽ · С собой", line.summary.replace('\u00a0', ' '))
+        assertEquals("Двойной +200 ₽ · Сыр × 2 +100 ₽", line.summary.replace('\u00a0', ' '))
         assertEquals(line, ModifierDraft(dish, line).toLine())
         assertEquals(64_000L, changed.select("cheese", -1).toLine().total)
         assertEquals(59_000L, changed.select("cheese", -2).toLine().total)

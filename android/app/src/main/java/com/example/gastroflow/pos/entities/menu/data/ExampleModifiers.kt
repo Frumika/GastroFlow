@@ -25,6 +25,15 @@ internal class ExampleModifiers {
         }
     }
 
+    private fun volumes(dish: String, medium: Int = 300, large: Int = 400, largePrice: Long = 6_000L) {
+        val id = "$dish/$Size"
+        groups += ModifierGroupRow(id, dish, "Объём", Size.name, groups.size)
+        // Сохраняем идентификаторы прежних объёмов для уже оформленных позиций.
+        options += ModifierOptionRow("$id/250ml", id, "250 мл", 0, true, 0)
+        options += ModifierOptionRow("$id/0", id, "$medium мл", 3_000, false, 1)
+        options += ModifierOptionRow("$id/1", id, "$large мл", largePrice, false, 2)
+    }
+
     private fun ingredients(dish: String, vararg names: String) =
         group(dish, Ingredients, "Состав", *names.map { it to 0L }.toTypedArray())
 
@@ -40,17 +49,19 @@ internal class ExampleModifiers {
         ingredients("fries", "Соль")
         group("fries", Multiple, "Соусы", "Кетчуп" to 3_000L, "Сырный" to 4_000L, "Барбекю" to 4_000L)
 
-        for (coffee in listOf("cappuccino", "iced_latte")) {
-            group(coffee, Size, "Объём", "300 мл" to 0L, "400 мл" to 6_000L)
+        for (coffee in listOf("cappuccino", "iced_latte", "latte", "raf", "flat_white")) {
+            volumes(coffee)
             group(coffee, Single, "Молоко", "Обычное" to 0L, "Кокосовое" to 7_000L, "Миндальное" to 9_000L)
             if (coffee == "iced_latte") ingredients(coffee, "Лёд")
             extras(coffee, "Ванильный сироп" to 4_000L, "Карамельный сироп" to 4_000L, "Эспрессо" to 6_000L)
         }
+        volumes("espresso")
+        extras("espresso", "Ванильный сироп" to 4_000L, "Эспрессо" to 6_000L)
         ingredients("wrap_chicken", "Томаты", "Салат", "Соус")
         extras("wrap_chicken", "Сыр" to 5_000L, "Курица" to 9_000L)
         ingredients("caesar", "Сухарики", "Пармезан", "Соус")
         extras("caesar", "Курица" to 9_000L, "Пармезан" to 6_000L)
-        group("lemonade", Size, "Объём", "400 мл" to 0L, "500 мл" to 5_000L)
+        volumes("lemonade", medium = 400, large = 500, largePrice = 5_000)
         ingredients("lemonade", "Лёд", "Мята")
         extras("lemonade", "Лимон" to 2_000L, "Ягоды" to 5_000L)
         extras("croissant", "Джем" to 4_000L, "Шоколад" to 5_000L)

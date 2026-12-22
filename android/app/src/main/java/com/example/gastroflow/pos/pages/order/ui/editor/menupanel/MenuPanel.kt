@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -97,7 +98,6 @@ private fun DishCard(dish: Dish, onAdd: () -> Unit, onEdit: () -> Unit) {
         val photo = when (dish.id) {
             "burger" -> R.drawable.burger
             "fries" -> R.drawable.fries
-            "cappuccino" -> R.drawable.cappuccino
             "wrap_chicken" -> R.drawable.wrap_chicken
             "caesar" -> R.drawable.caesar
             "lemonade" -> R.drawable.lemonade
@@ -106,9 +106,17 @@ private fun DishCard(dish: Dish, onAdd: () -> Unit, onEdit: () -> Unit) {
             "iced_latte" -> R.drawable.iced_latte
             else -> null
         }
+        val cover = Modifier.fillMaxWidth().aspectRatio(248f / 110f)
         if (photo != null) {
-            Image(painterResource(photo), null, Modifier.fillMaxWidth().aspectRatio(248f / 110f),
-                contentScale = ContentScale.Crop)
+            Image(painterResource(photo), null, cover, contentScale = ContentScale.Crop)
+        } else {
+            val initials = dish.name.split(' ', '-').mapNotNull { it.firstOrNull() }
+                .take(2).joinToString("").uppercase()
+            Box(cover.background(colors.graphicSecondary).clearAndSetSemantics {},
+                contentAlignment = Alignment.Center) {
+                Text(initials, color = colors.fontSecondary,
+                    style = Theme.typography.labelLarge.copy(fontSize = 34.sp))
+            }
         }
         Row(
             Modifier.padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 10.dp),

@@ -147,7 +147,6 @@ class OrderViewModel(
             is OrderAction.SelectOption -> state.update {
                 it.copy(draft = it.draft?.select(action.id, action.delta))
             }
-            is OrderAction.Comment -> state.update { it.copy(draft = it.draft?.copy(comment = action.value)) }
             OrderAction.CancelModifiers -> state.update { it.copy(draft = null) }
             OrderAction.SaveModifiers -> {
                 val line = state.value.draft?.toLine() ?: return

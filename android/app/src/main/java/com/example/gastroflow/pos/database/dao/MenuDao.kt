@@ -24,14 +24,14 @@ interface MenuDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertGroups(rows: List<ModifierGroupRow>)
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertOptions(rows: List<ModifierOptionRow>)
+    @Upsert
+    suspend fun upsertOptions(rows: List<ModifierOptionRow>)
 
     @Transaction
     suspend fun seedMenu(dishes: List<DishRow>, groups: List<ModifierGroupRow>, options: List<ModifierOptionRow>) {
         seed(dishes)
         insertGroups(groups)
-        insertOptions(options)
+        upsertOptions(options)
     }
 
     @Transaction

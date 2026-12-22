@@ -11,10 +11,10 @@ data class LineModifier(
     val total get() = priceDelta * count
 }
 
-// У стандартной порции нет суффикса, чтобы сохранить сравнение с черновиками до версии 10.
-internal fun OrderLine.kitchenKey(): String = buildString {
+// С версии с изменяемыми базовыми порциями кухня различает и стандартные размеры.
+internal fun OrderLine.kitchenKey(includeDefaults: Boolean = true): String = buildString {
     append(dishId.hex())
-    for (item in modifiers.filterNot { it.isDefault }.sortedBy { it.optionId }) {
+    for (item in modifiers.filter { includeDefaults || !it.isDefault }.sortedBy { it.optionId }) {
         append("/${item.optionId.hex()}=${if (item.excluded) 0 else item.count}")
     }
     if (comment.isNotEmpty()) append("#${comment.hex()}")

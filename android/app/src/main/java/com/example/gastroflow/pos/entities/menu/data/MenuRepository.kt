@@ -30,6 +30,10 @@ class MenuRepository(private val dao: MenuDao) {
             DishRow("croissant", "Круассан", 16_000, "Десерты"),
             DishRow("cheesecake", "Чизкейк", 31_000, "Десерты"),
             DishRow("iced_latte", "Айс-латте", 27_000, "Напитки"),
+            DishRow("latte", "Латте", 25_000, "Напитки"),
+            DishRow("raf", "Раф", 29_000, "Напитки"),
+            DishRow("flat_white", "Флэт уайт", 26_000, "Напитки"),
+            DishRow("espresso", "Эспрессо", 15_000, "Напитки"),
         )
         dao.seedMenu(dishes, modifiers.groups, modifiers.options)
     }
