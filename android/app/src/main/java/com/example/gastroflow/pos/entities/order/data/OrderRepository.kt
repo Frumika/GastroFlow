@@ -1,6 +1,10 @@
 package com.example.gastroflow.pos.entities.order.data
 
 import androidx.room.withTransaction
+import com.example.gastroflow.pos.database.dao.LineWithModifiers
+import com.example.gastroflow.pos.database.tables.LineModifierRow
+import com.example.gastroflow.pos.entities.order.model.LineModifier
+import com.example.gastroflow.pos.entities.order.model.kitchenKey
 import com.example.gastroflow.pos.database.tables.GuestProfileRow
 import com.example.gastroflow.pos.database.tables.GuestProfileLink
 import com.example.gastroflow.pos.entities.order.model.GuestProfile
@@ -50,7 +54,7 @@ class OrderRepository(private val database: PosDatabase) {
     // между порциями не оставлял дубликатов и пропусков.
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun list(filter: OrderFilter, limit: StateFlow<Int>): Flow<OrderWindow> =
-        database.invalidationTracker.createFlow("orders", "guests", "order_lines", "payments",
+        database.invalidationTracker.createFlow("orders", "guests", "order_lines", "line_modifiers", "payments",
             "guest_profiles", "guest_profile_links").flatMapLatest {
             flow {
                 var loaded = emptyList<Order>()
@@ -122,6 +126,7 @@ class OrderRepository(private val database: PosDatabase) {
             seedExampleOrders(dao)
         }
         if (dao.findOrder(129) == null) seedPartialOrder(dao)
+        dao.seedSizes()
     }
 
     suspend fun create(employee: String): Int = database.withTransaction {
@@ -162,7 +167,13 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
 
     private suspend fun kitchenSnapshot(row: OrderRow): String {
         val destination = if (row.takeaway) "takeaway" else "table-${row.tableNumber}"
-        return "$destination|${dao.kitchenItems(orderId)}"
+        val guests = requireNotNull(dao.read(orderId)).guests.sortedBy { it.guest.label }
+        val items = guests.flatMap { guest ->
+            guest.toModel().lines.groupBy { it.kitchenKey() }.toSortedMap().map { (key, lines) ->
+                "${guest.guest.label}:$key:${lines.sumOf { it.quantity }}"
+            }
+        }
+        return "$destination|${items.joinToString(",")}"
     }
 
     // Проверяем сохранённое состояние в той же транзакции, что и изменение.
@@ -186,7 +197,7 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
         if (row.paymentStatus == PaymentStatus.Partial.name && row.partialPaid != null) {
             val current = requireNotNull(dao.read(orderId))
             val totals = current.guests.associate { group ->
-                group.guest.label to group.rows.sumOf { it.quantity * it.unitPrice }
+                group.guest.label to group.rows.sumOf { it.line.quantity * it.line.unitPrice }
             }
             val covered = current.payments.groupBy { it.guest }.mapValues { (_, rows) ->
                 rows.sumOf { it.cash + it.card + it.discount }
@@ -242,12 +253,30 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
     suspend fun select(number: Long) = edit(affectsKitchen = false) { dao.select(orderId, number) }
     suspend fun remove(id: String) = edit { dao.remove(orderId, id) }
 
-    suspend fun add(dishId: String, name: String, price: Long) = edit {
-        val guest = dao.selected(orderId)
-        val existing = dao.matching(guest, dishId, name, price)
-        val line = existing?.toModel()?.changeQuantity(1)
-            ?: OrderLine(UUID.randomUUID().toString(), dishId, name, price)
-        dao.save(line.toRow(guest))
+    suspend fun add(dishId: String, name: String, price: Long) =
+        configure(OrderLine("", dishId, name, price))
+
+    // Идентификатор пуст только у новой позиции. Правка применяется ко всей строке.
+    suspend fun configure(line: OrderLine) = edit {
+        val current = dao.currentGuest(orderId)
+        val guest = current.guest.number
+        val lines = current.toModel().lines
+        val previous = lines.find { it.id == line.id }
+        if (line.id.isNotEmpty() && previous == null) return@edit
+        val updated = line.copy(quantity = previous?.quantity ?: 1)
+        val match = lines.find { it.id != line.id && it.canMergeWith(updated) }
+        if (match != null) {
+            if (previous != null) dao.remove(orderId, previous.id)
+            dao.save(match.copy(quantity = match.quantity + updated.quantity).toRow(guest))
+        } else {
+            val position = updated.copy(id = previous?.id ?: UUID.randomUUID().toString())
+            dao.save(position.toRow(guest))
+            if (previous != null) dao.clearModifiers(position.id)
+            dao.saveModifiers(position.modifiers.mapIndexed { index, item ->
+                LineModifierRow(position.id, item.optionId, item.title, item.priceDelta, item.count,
+                    item.excluded, item.isDefault, index)
+            })
+        }
     }
 
     suspend fun change(id: String, delta: Int) = edit {
@@ -258,9 +287,15 @@ class OrderEditor(private val database: PosDatabase, private val orderId: Int) {
 }
 
 private fun GuestWithLines.toModel() = Guest(
-    guest.label, rows.map(LineRow::toModel), profile?.let { "${it.firstName} ${it.lastName}".trim() },
+    guest.label, rows.map(LineWithModifiers::toModel), profile?.let { "${it.firstName} ${it.lastName}".trim() },
 )
 
-private fun LineRow.toModel() = OrderLine(id, dishId, name, unitPrice, quantity)
+private fun LineWithModifiers.toModel() = line.toModel().copy(
+    modifiers = modifiers.sortedBy { it.position }.map {
+        LineModifier(it.optionId, it.title, it.priceDelta, it.count, it.excluded, it.isDefault)
+    },
+)
 
-private fun OrderLine.toRow(guest: Long) = LineRow(guest, id, dishId, name, unitPrice, quantity)
+private fun LineRow.toModel() = OrderLine(id, dishId, name, unitPrice, quantity, comment = comment)
+
+private fun OrderLine.toRow(guest: Long) = LineRow(guest, id, dishId, name, unitPrice, quantity, comment)

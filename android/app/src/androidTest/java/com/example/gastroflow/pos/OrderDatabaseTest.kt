@@ -1,6 +1,8 @@
 package com.example.gastroflow.pos
 
 import androidx.room.Room
+import com.example.gastroflow.pos.entities.menu.data.MenuRepository
+import com.example.gastroflow.pos.pages.order.model.ModifierDraft
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.gastroflow.pos.database.PosDatabase
 import com.example.gastroflow.pos.entities.order.data.OrderRepository
@@ -25,6 +27,37 @@ import org.junit.Test
 
 class OrderDatabaseTest {
     private suspend fun OrderRepository.current(id: Int = 148) = requireNotNull(observe(id).first())
+
+    @Test
+    fun modifiersPersistMergeAndChangeKitchenState() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val db = Room.inMemoryDatabaseBuilder(context, PosDatabase::class.java).build()
+        try {
+            val menu = MenuRepository(db.menu())
+            menu.seed()
+            val store = OrderRepository(db)
+            store.initialize()
+            val id = store.create("Кассир")
+            val editor = store.editor(id)
+            val draft = ModifierDraft(menu.dishes.first().first { it.id == "burger" })
+            val onion = draft.dish.groups.flatMap { it.options }.single { it.title == "Лук" }
+            val changed = draft.select(onion.id, 1)
+            editor.configure(draft.toLine())
+            repeat(2) { editor.configure(changed.toLine()) }
+            val lines = store.current(id).guest!!.lines
+            assertEquals(2, lines.size)
+            val edited = lines.single { it.quantity == 2 }
+            assertEquals(changed.toLine().copy(id = edited.id, quantity = 2), edited)
+            store.finish(id, cancel = false)
+            editor.configure(ModifierDraft(draft.dish, edited).select(onion.id, 1).toLine())
+            val merged = store.current(id)
+            assertEquals(3, merged.guest!!.lines.single().quantity)
+            assertEquals(true, merged.kitchenChanges)
+            assertEquals(117_000L, merged.total)
+        } finally {
+            db.close()
+        }
+    }
 
     @Test
     fun payingEditedOrderAllowsMarkingReadyWithoutResending() = runBlocking {

@@ -5,7 +5,8 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
-import com.example.gastroflow.pos.entities.menu.model.Dish
+import com.example.gastroflow.pos.entities.menu.model.*
+import com.example.gastroflow.pos.pages.order.model.ModifierDraft
 import com.example.gastroflow.pos.entities.order.model.Guest
 import com.example.gastroflow.pos.entities.order.model.GuestProfile
 import com.example.gastroflow.pos.entities.order.model.NewGuestProfile
@@ -24,6 +25,37 @@ import org.junit.Test
 
 class OrderEditorScreenTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun modifiersReplaceOnlyMenuAndCancelRestoresSearch() {
+        val dish = Dish("coffee", "Капучино", 24_000, "Напитки", true, listOf(
+            ModifierGroup("Объём", ModifierKind.Size, listOf(
+                ModifierOption("small", "300 мл", 0, true), ModifierOption("large", "400 мл", 6_000, false))),
+        ))
+        val state = mutableStateOf(OrderUiState(order = Order(listOf(Guest(1, emptyList())), 1),
+            dishes = listOf(dish), search = "Кап", loading = false))
+        compose.setContent {
+            AppTheme { AppNotifierHost {
+                OrderEditorScreen(state.value) { action ->
+                    val current = state.value
+                    state.value = when (action) {
+                        is OrderAction.Configure -> current.copy(draft = ModifierDraft(dish))
+                        is OrderAction.SelectOption -> current.copy(draft = current.draft?.select(action.id))
+                        OrderAction.CancelModifiers -> current.copy(draft = null)
+                        else -> current
+                    }
+                }
+            } }
+        }
+        compose.onNodeWithContentDescription("Настроить состав: Капучино").performClick()
+        compose.onNodeWithText("Меню").assertDoesNotExist()
+        compose.onNodeWithText("Заказ № 148").assertIsDisplayed()
+        compose.onNodeWithText("400 мл", substring = true).performClick()
+        compose.onNodeWithText("Добавить в заказ · 300", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Отмена").performClick()
+        compose.onNodeWithText("Кап").assertIsDisplayed()
+        compose.onNodeWithText("Оплатить").assertIsNotEnabled()
+    }
 
     @Test
     fun longProfileNameIsEllipsizedWithoutHidingTheAmount() {
@@ -121,10 +153,10 @@ class OrderEditorScreenTest {
         val actions = mutableListOf<OrderAction>()
         compose.setContent { AppTheme { AppNotifierHost { OrderEditorScreen(state) { actions.add(it) } } } }
         compose.onNodeWithContentDescription("Настроить состав: Ролл с курицей").performClick()
-        compose.runOnIdle { assertTrue(actions.isEmpty()) }
-        val notice = compose.onNodeWithText("Редактирование блюда пока недоступно")
-        notice.assertIsDisplayed().performClick()
-        notice.assertDoesNotExist()
+        compose.runOnIdle {
+            assertEquals(listOf(OrderAction.Configure(dish.id)), actions)
+            actions.clear()
+        }
         compose.onNodeWithText(dish.name).performClick()
         compose.runOnIdle { assertEquals(listOf(OrderAction.Add(dish)), actions) }
 

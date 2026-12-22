@@ -1,6 +1,7 @@
 package com.example.gastroflow.pos.database.dao
 
 import androidx.room.*
+import com.example.gastroflow.pos.database.tables.LineModifierRow
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.example.gastroflow.pos.database.tables.GuestRow
 import com.example.gastroflow.pos.database.tables.LineRow
@@ -12,10 +13,16 @@ import kotlinx.coroutines.flow.Flow
 
 data class ProfileName(val firstName: String, val lastName: String)
 
+data class LineWithModifiers(
+    @Embedded val line: LineRow,
+    @Relation(parentColumn = "id", entityColumn = "lineId")
+    val modifiers: List<LineModifierRow>,
+)
+
 data class GuestWithLines(
     @Embedded val guest: GuestRow,
-    @Relation(parentColumn = "number", entityColumn = "guestNumber")
-    val rows: List<LineRow>,
+    @Relation(parentColumn = "number", entityColumn = "guestNumber", entity = LineRow::class)
+    val rows: List<LineWithModifiers>,
     @Relation(
         parentColumn = "number", entityColumn = "id", entity = GuestProfileRow::class,
         associateBy = Junction(GuestProfileLink::class, parentColumn = "guestNumber", entityColumn = "profileId"),
@@ -68,17 +75,23 @@ abstract class OrderDao {
     @Query("SELECT EXISTS(SELECT 1 FROM guests JOIN order_lines ON guestNumber = number WHERE orderId = :id)")
     abstract suspend fun hasItems(id: Int): Boolean
 
-    // Сравниваем блюда по гостям и количеству. UUID строки меняется при повторном добавлении.
+    @Insert
+    abstract suspend fun saveModifiers(rows: List<LineModifierRow>)
+
+    @Query("DELETE FROM line_modifiers WHERE lineId = :lineId")
+    abstract suspend fun clearModifiers(lineId: String)
+
+    // Для активных строк, созданных до появления модификаторов, фиксируем стандартную порцию.
     @Query("""
-        SELECT COALESCE(group_concat(label || ':' || hex(dishId) || ':' || qty, ','), '')
-        FROM (
-            SELECT g.label, l.dishId, SUM(l.quantity) AS qty
-            FROM guests g JOIN order_lines l ON l.guestNumber = g.number
-            WHERE g.orderId = :id
-            GROUP BY g.label, l.dishId ORDER BY g.label, l.dishId
-        )
+        INSERT OR IGNORE INTO line_modifiers(lineId, optionId, title, priceDelta, count, excluded, isDefault, position)
+        SELECT l.id, opt.id, opt.title, 0, 1, 0, 1, 0
+        FROM order_lines l JOIN guests g ON g.number = l.guestNumber
+        JOIN orders o ON o.id = g.orderId
+        JOIN modifier_groups mg ON mg.dishId = l.dishId AND mg.kind = 'Size'
+        JOIN modifier_options opt ON opt.groupId = mg.id AND opt.isDefault = 1
+        WHERE o.closedAt IS NULL AND NOT EXISTS (SELECT 1 FROM line_modifiers m WHERE m.lineId = l.id)
     """)
-    abstract suspend fun kitchenItems(id: Int): String
+    abstract suspend fun seedSizes()
 
     @Query("SELECT * FROM orders WHERE id = :id")
     abstract suspend fun findOrder(id: Int): OrderRow?
@@ -136,9 +149,6 @@ abstract class OrderDao {
 
     @Query("SELECT number FROM guests WHERE orderId = :id AND selected = 1")
     abstract suspend fun selected(id: Int): Long
-
-    @Query("SELECT * FROM order_lines WHERE guestNumber = :guest AND dishId = :dish AND unitPrice = :price AND name = :name LIMIT 1")
-    abstract suspend fun matching(guest: Long, dish: String, name: String, price: Long): LineRow?
 
     @Query("SELECT * FROM order_lines WHERE id = :id AND guestNumber IN (SELECT number FROM guests WHERE orderId = :orderId)")
     abstract suspend fun find(orderId: Int, id: String): LineRow?

@@ -56,9 +56,15 @@ class OrderViewModel(
                 .collect { (dishes, order) ->
                     state.update {
                         if (it.editing != order?.number) it
-                        else if (order != null && !order.canEdit) it.copy(editing = null, loading = false,
+                        else if (order != null && !order.canEdit) it.copy(editing = null, draft = null, loading = false,
                             guestProfiles = null, pendingGuestRemoval = null, search = "", category = HITS)
-                        else it.copy(dishes = dishes, order = order ?: Order(emptyList(), 1), loading = false)
+                        else {
+                            val draft = it.draft?.takeIf { draft ->
+                                order?.selected == it.order.selected && (draft.original == null ||
+                                    order?.guest?.lines?.contains(draft.original) == true)
+                            }
+                            it.copy(dishes = dishes, order = order ?: Order(emptyList(), 1), loading = false, draft = draft)
+                        }
                     }
                 }
         }
@@ -69,7 +75,7 @@ class OrderViewModel(
     fun resetSessionUi() {
         creating?.cancel()
         state.update {
-            it.copy(editing = null, details = null, paymentOrder = null, loading = it.loading && it.editing == null, search = "",
+            it.copy(editing = null, draft = null, details = null, paymentOrder = null, loading = it.loading && it.editing == null, search = "",
                 category = HITS, promotedCategories = emptyList(), guestProfiles = null, pendingGuestRemoval = null)
         }
     }
@@ -131,9 +137,24 @@ class OrderViewModel(
                 state.update { it.copy(pendingGuestRemoval = null) }
                 removeGuest(guest.number, guest)
             }
-            is OrderAction.Add -> write {
-                with(action.dish) { editor?.add(id, name, price) }
+            is OrderAction.Configure -> state.update { current ->
+                val dish = current.dishes.find { it.id == action.dishId } ?: return@update current
+                val line = action.lineId?.let { id ->
+                    current.order.guest?.lines?.find { it.id == id && it.dishId == dish.id } ?: return@update current
+                }
+                current.copy(draft = ModifierDraft(dish, line))
             }
+            is OrderAction.SelectOption -> state.update {
+                it.copy(draft = it.draft?.select(action.id, action.delta))
+            }
+            is OrderAction.Comment -> state.update { it.copy(draft = it.draft?.copy(comment = action.value)) }
+            OrderAction.CancelModifiers -> state.update { it.copy(draft = null) }
+            OrderAction.SaveModifiers -> {
+                val line = state.value.draft?.toLine() ?: return
+                state.update { it.copy(draft = null) }
+                write { editor?.configure(line) }
+            }
+            is OrderAction.Add -> write { editor?.configure(ModifierDraft(action.dish).toLine()) }
             is OrderAction.Change -> write { editor?.change(action.id, action.delta) }
             is OrderAction.Remove -> write { editor?.remove(action.id) }
             OrderAction.Retry -> load()

@@ -22,6 +22,7 @@ data class OrderUiState(
     val balanceWarning: Boolean = false,
     val guestProfiles: List<GuestProfile>? = null,
     val pendingGuestRemoval: Guest? = null,
+    val draft: ModifierDraft? = null,
     val dishes: List<Dish> = emptyList(),
     val search: String = "",
     val category: String = HITS,
@@ -76,6 +77,11 @@ sealed interface OrderAction {
     data class RemoveGuest(val number: Long) : OrderAction
     data object ConfirmGuestRemoval : OrderAction
     data object CancelGuestRemoval : OrderAction
+    data class Configure(val dishId: String, val lineId: String? = null) : OrderAction
+    data class SelectOption(val id: String, val delta: Int = 1) : OrderAction
+    data class Comment(val value: String) : OrderAction
+    data object SaveModifiers : OrderAction
+    data object CancelModifiers : OrderAction
     data class Add(val dish: Dish) : OrderAction
     data class Change(val id: String, val delta: Int) : OrderAction
     data class Remove(val id: String) : OrderAction

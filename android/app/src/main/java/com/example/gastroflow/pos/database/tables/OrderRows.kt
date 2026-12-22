@@ -48,4 +48,5 @@ data class LineRow(
     val name: String,
     val unitPrice: Long,
     val quantity: Int,
+    @ColumnInfo(defaultValue = "''") val comment: String = "",
 )

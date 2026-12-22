@@ -1,5 +1,6 @@
 package com.example.gastroflow.pos.widgets.ordercontent.ui
 
+import com.example.gastroflow.pos.entities.order.ui.summary
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,7 +43,7 @@ fun OrderContent(order: Order, totalLabel: String, modifier: Modifier = Modifier
                     }
                 }
                 items(guest.lines, key = { "${guest.number}-${it.id}" }) { line ->
-                    PositionRow(line.name, line.unitPrice.money(), line.quantity.toString(), line.total.money())
+                    PositionRow(line.name, line.unitPrice.money(), line.quantity.toString(), line.total.money(), summary = line.summary)
                     HorizontalDivider(Modifier.padding(horizontal = 8.dp), color = colors.graphicDisabled)
                 }
             }
@@ -62,13 +63,16 @@ fun OrderContent(order: Order, totalLabel: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun PositionRow(name: String, price: String, count: String, amount: String, heading: Boolean = false) {
+private fun PositionRow(name: String, price: String, count: String, amount: String, heading: Boolean = false, summary: String = "") {
     val colors = Theme.color
     val style = Theme.typography.labelSmall
     val color = if (heading) colors.fontDisabled else colors.fontTertiary
     Row(Modifier.fillMaxWidth().heightIn(min = if (heading) 46.dp else 62.dp)
         .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, Modifier.weight(2.4f).padding(end = 8.dp), style = style, color = color)
+        Column(Modifier.weight(2.4f).padding(end = 8.dp)) {
+            Text(name, style = style, color = color)
+            if (summary.isNotEmpty()) Text(summary, style = style, color = colors.fontDisabled)
+        }
         Text(price, Modifier.weight(1f), style = style, textAlign = TextAlign.End,
             color = if (heading) color else colors.fontDisabled)
         Text(count, Modifier.weight(.82f), style = style, textAlign = TextAlign.End, color = color)

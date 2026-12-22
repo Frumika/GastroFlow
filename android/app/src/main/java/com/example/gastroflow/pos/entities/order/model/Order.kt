@@ -6,12 +6,17 @@ data class OrderLine(
     val name: String,
     val unitPrice: Long,
     val quantity: Int = 1,
+    val modifiers: List<LineModifier> = emptyList(),
+    val comment: String = "",
 ) {
     init {
         require(quantity > 0 && unitPrice >= 0)
     }
 
     val total get() = unitPrice * quantity
+
+    fun canMergeWith(other: OrderLine) = dishId == other.dishId && name == other.name &&
+        unitPrice == other.unitPrice && modifiers == other.modifiers && comment == other.comment
 
     fun changeQuantity(delta: Int): OrderLine? {
         val next = quantity + delta

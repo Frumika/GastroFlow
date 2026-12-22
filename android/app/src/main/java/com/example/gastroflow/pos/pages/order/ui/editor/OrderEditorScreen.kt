@@ -1,6 +1,9 @@
 package com.example.gastroflow.pos.pages.order.ui.editor
 
 import androidx.compose.foundation.*
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import com.example.gastroflow.pos.pages.order.ui.editor.modifierpanel.ModifierPanel
+import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -46,13 +49,20 @@ fun OrderEditorScreen(state: OrderUiState, onAction: (OrderAction) -> Unit) {
                     )
                 }
                 val panelWidth = (maxWidth * 0.3625f).coerceIn(380.dp, 560.dp)
+                val grid = rememberLazyGridState()
+                LaunchedEffect(state.category, state.search) { grid.scrollToItem(0) }
+                val notifier = LocalNotifier.current
                 Row(Modifier.fillMaxSize().background(Theme.color.backgroundSecondary)) {
                     OrderPanel(
-                        state.order, onAction,
+                        state.order, { action ->
+                            if (state.draft == null) onAction(action)
+                            else notifier.show("Сохраните или отмените изменения блюда")
+                        },
                         Modifier.width(panelWidth).padding(top = 8.dp)
                             .clip(RoundedCornerShape(topEnd = 18.dp)),
                     )
-                    MenuPanel(state, onAction, Modifier.weight(1f))
+                    if (state.draft == null) MenuPanel(state, onAction, grid, Modifier.weight(1f))
+                    else ModifierPanel(state.draft, onAction, Modifier.weight(1f))
                 }
             }
         }

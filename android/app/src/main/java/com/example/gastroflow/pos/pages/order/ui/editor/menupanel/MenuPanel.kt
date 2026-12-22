@@ -26,14 +26,10 @@ import com.example.gastroflow.pos.shared.ui.search.AppSearchField
 import com.example.gastroflow.pos.shared.format.money
 import com.example.gastroflow.pos.shared.theme.Theme
 import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdown
-import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 
 @Composable
-internal fun MenuPanel(state: OrderUiState, onAction: (OrderAction) -> Unit, modifier: Modifier) {
+internal fun MenuPanel(state: OrderUiState, onAction: (OrderAction) -> Unit, grid: LazyGridState, modifier: Modifier) {
     val colors = Theme.color
-    val notifier = LocalNotifier.current
-    val grid = rememberLazyGridState()
-    LaunchedEffect(state.category, state.search) { grid.scrollToItem(0) }
     Column(
         modifier.fillMaxHeight().background(colors.backgroundSecondary)
             .padding(horizontal = 24.dp).padding(top = 12.dp).imePadding(),
@@ -60,7 +56,7 @@ internal fun MenuPanel(state: OrderUiState, onAction: (OrderAction) -> Unit, mod
         ) {
             items(state.visibleDishes, key = { it.id }) { dish ->
                 DishCard(dish, { onAction(OrderAction.Add(dish)) }, {
-                    notifier.show("Редактирование блюда пока недоступно")
+                    onAction(OrderAction.Configure(dish.id))
                 })
             }
         }

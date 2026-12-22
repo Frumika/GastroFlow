@@ -1,5 +1,6 @@
 package com.example.gastroflow.pos.pages.order.ui.editor.orderpanel
 
+import com.example.gastroflow.pos.entities.order.ui.summary
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -157,9 +158,17 @@ private fun Line(line: OrderLine, onAction: (OrderAction) -> Unit) {
             verticalArrangement = Arrangement.Center,
         ) {
             Text(line.name, color = colors.fontTertiary, style = Theme.typography.labelSmall)
-            Text(line.unitPrice.money(), color = colors.fontDisabled,
+            val summary = line.summary
+            if (summary.isNotEmpty()) Text(summary, color = colors.fontDisabled,
                 style = Theme.typography.labelSmall.copy(fontSize = 14.sp))
             DropdownMenu(expanded, { expanded = false }, containerColor = colors.backgroundPrimary) {
+                DropdownMenuItem(
+                    text = { Text("Изменить состав", color = colors.fontTertiary, style = Theme.typography.labelSmall) },
+                    onClick = {
+                        expanded = false
+                        onAction(OrderAction.Configure(line.dishId, line.id))
+                    },
+                )
                 DropdownMenuItem(
                     text = { Text("Удалить позицию", color = colors.fontAccent, style = Theme.typography.labelSmall) },
                     onClick = {

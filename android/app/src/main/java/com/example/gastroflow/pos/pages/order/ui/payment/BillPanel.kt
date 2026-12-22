@@ -1,5 +1,6 @@
 package com.example.gastroflow.pos.pages.order.ui.payment
 
+import com.example.gastroflow.pos.entities.order.ui.summary
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,7 +65,11 @@ internal fun BillPanel(
                                 style = Theme.typography.labelSmall)
                             Text(person.total.money(), color = c.fontSecondary, style = Theme.typography.labelSmall)
                         }
-                        person.lines.forEach { AmountRow(it.title, it.total.money()) }
+                        person.lines.forEach { line ->
+                            AmountRow(line.title, line.total.money())
+                            if (line.summary.isNotEmpty()) Text(line.summary, color = c.fontDisabled,
+                                style = Theme.typography.labelSmall.copy(fontSize = 14.sp))
+                        }
                         Rule()
                     }
                 }
