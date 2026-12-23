@@ -11,11 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -96,7 +91,7 @@ private fun FloorPlan(tables: List<Int>, selectedTable: Int?, onSelect: (Int) ->
                     rows.forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             row.forEach { number ->
-                                TableSeat(number, number == selectedTable, Modifier.size(cell)) { onSelect(number) }
+                                HallTable(number, number == selectedTable, Modifier.size(cell)) { onSelect(number) }
                             }
                         }
                     }
@@ -110,13 +105,12 @@ private fun FloorPlan(tables: List<Int>, selectedTable: Int?, onSelect: (Int) ->
 }
 
 @Composable
-private fun TableSeat(number: Int, current: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun HallTable(number: Int, current: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = Theme.color
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val round = number % 2 == 1
     val large = number == 3 || number == 6 || number == 10
-    val seats = if (large && round) 6 else 4
     val shape = if (round) CircleShape else RoundedCornerShape(14.dp)
     val fill = when {
         current -> colors.selectionBackground
@@ -132,17 +126,6 @@ private fun TableSeat(number: Int, current: Boolean, modifier: Modifier, onClick
     ) {
         Box(
             Modifier.fillMaxSize(if (large) .66f else .51f)
-                .drawBehind {
-                    val side = size.width
-                    val seat = Size(side * .32f, side * .11f)
-                    val chairColor = if (current) colors.graphicPrimary else colors.graphicSecondaryActive
-                    repeat(seats) { i ->
-                        rotate(i * 360f / seats) {
-                            drawRoundRect(chairColor, Offset((side - seat.width) / 2, -side * .16f),
-                                seat, CornerRadius(seat.height / 2))
-                        }
-                    }
-                }
                 .background(fill, shape)
                 .border(1.dp, colors.graphicPrimary.copy(alpha = .35f), shape),
             contentAlignment = Alignment.Center,
