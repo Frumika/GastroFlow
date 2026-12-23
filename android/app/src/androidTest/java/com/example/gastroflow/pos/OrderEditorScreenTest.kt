@@ -185,7 +185,7 @@ class OrderEditorScreenTest {
     fun tableListScrollsWithoutMovingFloorPlanAndGuestMenuShowsTotals() {
         val line = OrderLine("1", "fries", "Фри", 19_000, quantity = 2)
         val state = OrderUiState(
-            tables = (1..20).toList(),
+            tables = (1..10).toList(),
             order = Order(listOf(Guest(1, listOf(line)), Guest(2, emptyList())), 1),
             loading = false,
         )
@@ -194,14 +194,14 @@ class OrderEditorScreenTest {
         compose.onNodeWithText("Стол 5").performClick()
         val footer = compose.onNodeWithText("Схема зала").assertIsDisplayed()
         val before = footer.getUnclippedBoundsInRoot()
-        val last = compose.onNodeWithText("Стол 20")
+        val last = compose.onNodeWithText("Стол 10")
         last.performScrollTo().assertIsDisplayed()
         assertEquals(before, footer.assertIsDisplayed().getUnclippedBoundsInRoot())
         last.performClick()
         compose.onNode(hasText("Гость 1") and hasText(" · 1 поз. · 380 ₽")).performClick()
         compose.onNode(hasText("Гость 2") and hasText(" · 0 поз. · 0 ₽")).performClick()
         compose.runOnIdle {
-            assertEquals(listOf(OrderAction.SelectTable(20), OrderAction.SelectGuest(2)), actions)
+            assertEquals(listOf(OrderAction.SelectTable(10), OrderAction.SelectGuest(2)), actions)
         }
     }
 

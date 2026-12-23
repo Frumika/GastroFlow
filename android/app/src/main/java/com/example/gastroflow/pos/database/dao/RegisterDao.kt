@@ -42,11 +42,11 @@ interface RegisterDao {
     suspend fun close(id: Long, now: Long): Int
 
     @Query("""SELECT number FROM dining_tables JOIN registers USING(venueId)
-        WHERE registers.id = :registerId ORDER BY number""")
+        WHERE registers.id = :registerId AND number BETWEEN 1 AND $DEMO_TABLE_COUNT ORDER BY number""")
     fun tables(registerId: Long): Flow<List<Int>>
 
     @Query("""SELECT number FROM dining_tables JOIN registers USING(venueId)
-        WHERE registers.id = :registerId ORDER BY number != :preferred, number LIMIT 1""")
+        WHERE registers.id = :registerId AND number BETWEEN 1 AND $DEMO_TABLE_COUNT ORDER BY number != :preferred, number LIMIT 1""")
     suspend fun defaultTable(registerId: Long, preferred: Int): Int?
 
     @Insert

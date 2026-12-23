@@ -8,12 +8,4 @@ internal object AppContentStyle {
     val backgroundColor
         @Composable
         get() = Theme.color.backgroundPrimary
-
-    val textStyle
-        @Composable
-        get() = Theme.typography.labelLarge
-
-    val textColor
-        @Composable
-        get() = Theme.color.fontTertiary
 }

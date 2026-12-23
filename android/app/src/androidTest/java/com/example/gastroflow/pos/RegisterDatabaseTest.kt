@@ -42,7 +42,7 @@ class RegisterDatabaseTest {
             employees.setDark(first.id, true)
             var actor = ShiftEmployeeRow(first.shiftId, first.id)
             val orders = OrderRepository(db) { actor }
-            assertEquals((1..20).toList(), orders.tables.first())
+            assertEquals((1..10).toList(), orders.tables.first())
             val id = orders.create(first.fullName)
             orders.editor(id).add("coffee", "Кофе", 15000)
             // Повторный вход после перезапуска приложения с незакрытой сменой.

@@ -157,14 +157,16 @@ class OrderRepository(
         dao.seedSizes()
     }
 
-    suspend fun create(employee: String): Int = database.withTransaction {
+    suspend fun create(employee: String, tableNumber: Int? = null): Int = database.withTransaction {
         val id = (dao.lastNumber() ?: 147) + 1
         val actor = session()
         for (empty in dao.emptyOrders()) {
             database.record(actor, empty, "DRAFT_DISCARD")
             discardEmpty(empty)
         }
-        val table = database.register().defaultTable(LOCAL_REGISTER, DEFAULT_TABLE) ?: DEFAULT_TABLE
+        val preferred = tableNumber ?: DEFAULT_TABLE
+        val table = database.register().defaultTable(LOCAL_REGISTER, preferred) ?: DEFAULT_TABLE
+        require(tableNumber == null || table == tableNumber)
         dao.insertOrder(OrderRow(id, table, System.currentTimeMillis(), employee,
             employeeId = actor?.employeeId, shiftId = actor?.shiftId))
         database.record(actor, id, "ORDER_CREATE")

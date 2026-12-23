@@ -50,4 +50,5 @@ data class ActionRow(
     val createdAt: Long = System.currentTimeMillis(),
 )
 
+const val DEMO_TABLE_COUNT = 10
 const val LOCAL_REGISTER = 1L

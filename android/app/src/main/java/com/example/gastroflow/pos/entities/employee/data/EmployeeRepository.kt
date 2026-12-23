@@ -37,7 +37,7 @@ class EmployeeRepository(private val db: PosDatabase, context: Context) : Employ
         dao.insertVenue(VenueRow(1, "GastroFlow"))
         val inserted = dao.insertRegister(RegisterRow(LOCAL_REGISTER, 1, "Касса № 1"))
         if (inserted != -1L) {
-            dao.insertTables((1..20).map { DiningTableRow(it, 1) })
+            dao.insertTables((1..DEMO_TABLE_COUNT).map { DiningTableRow(it, 1) })
             dao.insertEmployees(DemoEmployees.rows.map {
                 it.copy(darkTheme = legacy.getBoolean("dark_${it.id}", false))
             })

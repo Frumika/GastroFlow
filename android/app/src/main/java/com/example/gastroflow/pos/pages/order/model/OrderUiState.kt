@@ -22,6 +22,7 @@ data class OrderUiState(
     val guestProfiles: List<GuestProfile>? = null,
     val pendingGuestRemoval: Guest? = null,
     val draft: ModifierDraft? = null,
+    val choosingTable: Boolean = false,
     val tables: List<Int> = emptyList(),
     val menuCategories: List<String> = emptyList(),
     val dishes: List<Dish> = emptyList(),
@@ -53,7 +54,7 @@ sealed interface OrderAction {
     data object ClosePayment : OrderAction
     data object PlaceWithoutPayment : OrderAction
     data object CancelOrder : OrderAction
-    data class Create(val employee: String) : OrderAction
+    data class Create(val employee: String, val tableNumber: Int? = null) : OrderAction
     data class ShowDetails(val number: Int) : OrderAction
     data object ClearBalanceWarning : OrderAction
     data object CloseDetails : OrderAction
@@ -62,6 +63,8 @@ sealed interface OrderAction {
     data class Search(val value: String) : OrderAction
     data class Category(val value: String, val fromOverflow: Boolean = false) : OrderAction
     data class SelectType(val type: OrderType) : OrderAction
+    data object OpenHall : OrderAction
+    data object CloseHall : OrderAction
     data class SelectTable(val number: Int) : OrderAction
     data class SelectGuest(val number: Long) : OrderAction
     data object OpenGuestProfile : OrderAction

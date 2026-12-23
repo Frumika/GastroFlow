@@ -59,7 +59,7 @@ class OrderViewModel(
                 state.update {
                     if (it.editing != order?.number || it.category != category) it
                     else if (names.isNotEmpty() && category !in names) it.selectCategory(names.first(), false)
-                    else if (order != null && !order.canEdit) it.copy(editing = null, draft = null, loading = false,
+                    else if (order != null && !order.canEdit) it.copy(editing = null, choosingTable = false, draft = null, loading = false,
                         guestProfiles = null, pendingGuestRemoval = null, search = "", category = HITS)
                     else {
                         val draft = it.draft?.takeIf { draft ->
@@ -79,7 +79,7 @@ class OrderViewModel(
     fun resetSessionUi() {
         creating?.cancel()
         state.update {
-            it.copy(editing = null, draft = null, details = null, paymentOrder = null, loading = it.loading && it.editing == null, search = "",
+            it.copy(editing = null, choosingTable = false, draft = null, details = null, paymentOrder = null, loading = it.loading && it.editing == null, search = "",
                 category = HITS, promotedCategories = emptyList(), guestProfiles = null, pendingGuestRemoval = null)
         }
     }
@@ -89,7 +89,7 @@ class OrderViewModel(
         when (action) {
             is OrderAction.Create -> if (creating?.isActive != true) {
                 creating = write {
-                    val id = orders.create(action.employee)
+                    val id = orders.create(action.employee, action.tableNumber)
                     state.update { it.copy(editing = id, loading = true) }
                 }
             }
@@ -118,7 +118,13 @@ class OrderViewModel(
             is OrderAction.Search -> state.update { it.copy(search = action.value) }
             is OrderAction.Category -> state.update { it.selectCategory(action.value, action.fromOverflow) }
             is OrderAction.SelectType -> write { editor?.selectType(action.type) }
-            is OrderAction.SelectTable -> write { editor?.selectTable(action.number) }
+            OrderAction.OpenHall -> if (editor != null) state.update { it.copy(choosingTable = true) }
+            OrderAction.CloseHall -> state.update { it.copy(choosingTable = false) }
+            is OrderAction.SelectTable -> {
+                if (action.number !in state.value.tables) return
+                state.update { it.copy(choosingTable = false) }
+                write { editor?.selectTable(action.number) }
+            }
             is OrderAction.SelectGuest -> write { editor?.select(action.number) }
             OrderAction.OpenGuestProfile -> {
                 val id = state.value.editing ?: return

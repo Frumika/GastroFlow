@@ -32,7 +32,6 @@ import com.example.gastroflow.pos.shared.ui.button.ButtonType
 import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdown
 import com.example.gastroflow.pos.shared.ui.dropdown.AppDropdownStyle
 import com.example.gastroflow.pos.shared.ui.dropdown.DropdownType
-import com.example.gastroflow.pos.shared.ui.notifier.LocalNotifier
 
 @Composable
 internal fun OrderPanel(order: Order, numbers: List<Int>, onAction: (OrderAction) -> Unit, modifier: Modifier) {
@@ -104,7 +103,6 @@ internal fun OrderPanel(order: Order, numbers: List<Int>, onAction: (OrderAction
 
 @Composable
 private fun OrderSelectors(order: Order, numbers: List<Int>, onAction: (OrderAction) -> Unit) {
-    val notifier = LocalNotifier.current
     val tables = numbers.map { "Стол $it" }
     val types = OrderType.entries
     val labels = types.map {
@@ -135,7 +133,7 @@ private fun OrderSelectors(order: Order, numbers: List<Int>, onAction: (OrderAct
                     text = "Схема зала",
                     onClick = {
                         dismiss()
-                        notifier.show("Схема зала пока в разработке")
+                        onAction(OrderAction.OpenHall)
                     },
                     modifier = Modifier.fillMaxWidth()
                         .padding(horizontal = AppDropdownStyle.menuPadding)
